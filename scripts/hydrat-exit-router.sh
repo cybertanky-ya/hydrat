@@ -240,7 +240,11 @@ configure_agent_netns() {
 
   nsenter -t "$AGENT_PID" -n ip link set dev "$VETH_CONTAINER" up
   nsenter -t "$AGENT_PID" -n ip addr replace "$VETH_CONTAINER_IP" dev "$VETH_CONTAINER"
-  nsenter -t "$AGENT_PID" -n ip route replace default dev "$VETH_CONTAINER" table "$AGENT_TABLE"
+  # The default route must go through the host-side veth address. An on-link
+  # "default dev" route would make the agent ARP for every external address
+  # on the link, and the host does not answer foreign ARP requests.
+  nsenter -t "$AGENT_PID" -n ip route replace default \
+    via "${VETH_HOST_IP%%/*}" dev "$VETH_CONTAINER" table "$AGENT_TABLE"
 
   while nsenter -t "$AGENT_PID" -n ip rule del pref "$AGENT_RULE_PRIO" 2>/dev/null; do
     :
@@ -347,6 +351,13 @@ table inet hydrat_exit {
 	chain forward {
 		type filter hook forward priority filter; policy accept;
 		tcp flags syn tcp option maxseg size set rt mtu
+	}
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		# Exit traffic keeps its veth link-local source; the far end cannot
+		# route replies back to it, so masquerade to the exit interface
+		# address and let conntrack restore the original tuple.
+		meta mark 0x48590000/0xffff0000 masquerade
 	}
 }
 NFT
