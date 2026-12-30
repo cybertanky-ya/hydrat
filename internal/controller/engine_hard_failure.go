@@ -384,7 +384,7 @@ func (engine *Engine) hardFailureCycle(
 			EvidenceDigest: candidateSnapshot.evidenceByCandidate[candidateID],
 		})
 	}
-	reserveMappings := hardPlanReserveMappings(plan, assignmentByClient)
+	reserveMappings := hardPlanReserveMappings(plan, assignmentByClient, rowsByID)
 	assignmentUpdates := make([]store.AssignmentRecord, 0, len(clients))
 	for _, client := range clients {
 		assignment := assignmentByClient[client.ID]
@@ -969,22 +969,34 @@ func dnsHandlerForClientTarget(
 func hardPlanReserveMappings(
 	plan dataplane.DesiredPlan,
 	assignments map[string]store.AssignmentRecord,
+	rowsByID map[string]store.Candidate,
 ) []store.RouteReserveMapping {
 	result := make([]store.RouteReserveMapping, 0, len(plan.Clients))
 	for _, route := range plan.Clients {
 		assignment := assignments[route.ClientID]
 		mapping := store.RouteReserveMapping{ClientID: route.ClientID}
+		// Interface-exit candidates have no inventory row; persisting pairs
+		// that reference them would fail the store snapshot validation, so
+		// they are left to emergency selection and cycle reselection.
 		if route.TCPReserveOutbound != "" {
-			mapping.TCPPrimaryCandidateID = assignment.TCPOutbound
-			mapping.TCPReserveCandidateID = candidateIDFromHandler(
+			tcpReserve := candidateIDFromHandler(
 				route.TCPReserveOutbound, route.ClientID,
 			)
+			if !isExitCandidate(rowsByID, assignment.TCPOutbound) &&
+				!isExitCandidate(rowsByID, tcpReserve) {
+				mapping.TCPPrimaryCandidateID = assignment.TCPOutbound
+				mapping.TCPReserveCandidateID = tcpReserve
+			}
 		}
 		if route.UDPReserveOutbound != "" {
-			mapping.UDPPrimaryCandidateID = assignment.UDPOutbound
-			mapping.UDPReserveCandidateID = candidateIDFromHandler(
+			udpReserve := candidateIDFromHandler(
 				route.UDPReserveOutbound, route.ClientID,
 			)
+			if !isExitCandidate(rowsByID, assignment.UDPOutbound) &&
+				!isExitCandidate(rowsByID, udpReserve) {
+				mapping.UDPPrimaryCandidateID = assignment.UDPOutbound
+				mapping.UDPReserveCandidateID = udpReserve
+			}
 		}
 		if mapping.TCPReserveCandidateID != "" ||
 			mapping.UDPReserveCandidateID != "" {

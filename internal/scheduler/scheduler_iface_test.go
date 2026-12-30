@@ -5,6 +5,24 @@ import (
 	"time"
 )
 
+func TestCanServeUDPMatchesUDPPoolRule(t *testing.T) {
+	for _, testCase := range []struct {
+		name      string
+		candidate Candidate
+		want      bool
+	}{
+		{"vless qualified", Candidate{Protocol: ProtocolVLESS, UDPQualified: true}, true},
+		{"vless unqualified", Candidate{Protocol: ProtocolVLESS}, false},
+		{"iface qualified", Candidate{Protocol: ProtocolInterface, UDPQualified: true}, true},
+		{"iface unqualified", Candidate{Protocol: ProtocolInterface}, false},
+		{"tor never serves udp", Candidate{Protocol: ProtocolTor, UDPQualified: true}, false},
+	} {
+		if got := CanServeUDP(testCase.candidate); got != testCase.want {
+			t.Fatalf("%s: CanServeUDP = %t, want %t", testCase.name, got, testCase.want)
+		}
+	}
+}
+
 func ifaceTestCandidate(id, domain string, score float64, tcp, udp bool) Candidate {
 	return Candidate{
 		ID: id, Protocol: ProtocolInterface, Score: score,

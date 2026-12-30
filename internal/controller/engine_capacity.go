@@ -781,7 +781,7 @@ func staticallyImpossibleCriticalCoverage(
 		if candidate.TCPQualified {
 			primaryTCP = append(primaryTCP, candidate)
 		}
-		if candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified {
+		if scheduler.CanServeUDP(candidate) {
 			primaryUDP = append(primaryUDP, candidate)
 		}
 		if !candidate.ReserveEligible ||
@@ -792,7 +792,7 @@ func staticallyImpossibleCriticalCoverage(
 			(candidate.Protocol != scheduler.ProtocolTor || candidate.Warm) {
 			reserveTCP = append(reserveTCP, candidate)
 		}
-		if candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified {
+		if scheduler.CanServeUDP(candidate) {
 			reserveUDP = append(reserveUDP, candidate)
 		}
 	}
@@ -1254,7 +1254,7 @@ func (engine *Engine) CapacityReady(ctx context.Context, now time.Time) error {
 		}
 		if !exists || route.BlockUDP || route.UDPOutbound == "" {
 			missing = append(missing, client.ID+":udp:primary")
-		} else if id := candidateIDFromHandler(route.UDPOutbound, client.ID); snapshot.allByID[id].Protocol != scheduler.ProtocolVLESS || !snapshot.allByID[id].UDPQualified || snapshot.allByID[id].CircuitOpen || !snapshot.healthByID[id].Available || snapshot.healthByID[id].ActiveHardFailure {
+		} else if id := candidateIDFromHandler(route.UDPOutbound, client.ID); !scheduler.CanServeUDP(snapshot.allByID[id]) || snapshot.allByID[id].CircuitOpen || !snapshot.healthByID[id].Available || snapshot.healthByID[id].ActiveHardFailure {
 			missing = append(missing, client.ID+":udp:primary")
 		}
 	}

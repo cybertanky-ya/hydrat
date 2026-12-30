@@ -791,17 +791,21 @@ func (engine *Engine) cycleOnce(
 			}
 			route.UDPReserveOutbound = reserveID
 		}
-		// Reserve mappings persisting interface-exit reserves would reference
-		// candidates absent from the inventory; persist only inventory-backed
-		// pairs and let the next cycle reselect exit reserves.
+		// Reserve mappings persisting interface-exit primaries or reserves would
+		// reference candidates absent from the inventory; persist only
+		// inventory-backed pairs and let the next cycle reselect exit reserves.
+		// Hard-failure recovery falls back to emergency selection without a
+		// persisted pair.
 		mapping := store.RouteReserveMapping{ClientID: clientID}
 		hasMapping := false
-		if reserves.TCP != "" && !isExitCandidate(rowByID, reserves.TCP) {
+		if reserves.TCP != "" && !isExitCandidate(rowByID, reserves.TCP) &&
+			!isExitCandidate(rowByID, assignment.TCP) {
 			mapping.TCPPrimaryCandidateID = assignment.TCP
 			mapping.TCPReserveCandidateID = reserves.TCP
 			hasMapping = true
 		}
-		if reserves.UDP != "" && !isExitCandidate(rowByID, reserves.UDP) {
+		if reserves.UDP != "" && !isExitCandidate(rowByID, reserves.UDP) &&
+			!isExitCandidate(rowByID, assignment.UDP) {
 			mapping.UDPPrimaryCandidateID = assignment.UDP
 			mapping.UDPReserveCandidateID = reserves.UDP
 			hasMapping = true

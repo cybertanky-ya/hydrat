@@ -778,6 +778,10 @@ func udpCapable(candidate Candidate) bool {
 		candidate.UDPQualified
 }
 
+// CanServeUDP exposes the UDP pool rule to readiness and coverage gates so
+// they never lag behind the scheduler's protocol support.
+func CanServeUDP(candidate Candidate) bool { return udpCapable(candidate) }
+
 func (scheduler *Scheduler) preferProtocol(candidates []Candidate) []Candidate {
 	switch scheduler.policy.RoutingPrefer {
 	case RoutingPreferInterface:

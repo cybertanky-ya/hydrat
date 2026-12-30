@@ -229,6 +229,13 @@ func validateDesiredPlanReserveBindings(
 				candidateID: candidate.ID, clientID: clientID,
 				protocol: outbound.Protocol,
 			}
+		case dataplane.ProtocolInterface:
+			// Interface exits are not inventory candidates: the handler ID is
+			// the synthetic exit candidate ID and the exit monitor validates
+			// the route against status.json.
+			handlers[outbound.ID] = planHandlerBinding{
+				candidateID: outbound.ID, protocol: outbound.Protocol,
+			}
 		}
 	}
 
@@ -270,6 +277,10 @@ func persistedPlanHandlers(
 			handlers[outbound.ID] = planHandlerBinding{
 				candidateID: candidateID, clientID: clientID,
 				protocol: outbound.Protocol,
+			}
+		case dataplane.ProtocolInterface:
+			handlers[outbound.ID] = planHandlerBinding{
+				candidateID: outbound.ID, protocol: outbound.Protocol,
 			}
 		}
 	}
@@ -317,11 +328,29 @@ func expectedRouteReserveMappings(
 				return nil, err
 			}
 		}
+		// Interface exits are not inventory candidates: pairs referencing
+		// them are omitted by the engine and must not be expected here.
+		if interfaceBoundHandler(handlers, route.TCPReserveOutbound) ||
+			interfaceBoundHandler(handlers, route.TCPOutbound) {
+			mapping.TCPPrimaryCandidateID, mapping.TCPReserveCandidateID = "", ""
+		}
+		if interfaceBoundHandler(handlers, route.UDPReserveOutbound) ||
+			interfaceBoundHandler(handlers, route.UDPOutbound) {
+			mapping.UDPPrimaryCandidateID, mapping.UDPReserveCandidateID = "", ""
+		}
 		if mapping.TCPReserveCandidateID != "" || mapping.UDPReserveCandidateID != "" {
 			expected[route.ClientID] = mapping
 		}
 	}
 	return expected, nil
+}
+
+func interfaceBoundHandler(
+	handlers map[string]planHandlerBinding,
+	outboundID string,
+) bool {
+	binding, exists := handlers[outboundID]
+	return exists && binding.protocol == dataplane.ProtocolInterface
 }
 
 func parseTorPlanHandler(outboundID string) (string, string, bool) {
@@ -387,6 +416,10 @@ func validateAndEncodeDesiredAssignmentSnapshotTx(
 					candidateID: candidate.ID, clientID: clientID,
 					protocol: outbound.Protocol,
 				}
+			}
+		case dataplane.ProtocolInterface:
+			handlers[outbound.ID] = planHandlerBinding{
+				candidateID: outbound.ID, protocol: outbound.Protocol,
 			}
 		}
 	}
@@ -496,6 +529,10 @@ func validatePersistedAssignmentSnapshot(
 			handlers[outbound.ID] = planHandlerBinding{
 				candidateID: candidateID, clientID: clientID,
 				protocol: outbound.Protocol,
+			}
+		case dataplane.ProtocolInterface:
+			handlers[outbound.ID] = planHandlerBinding{
+				candidateID: outbound.ID, protocol: outbound.Protocol,
 			}
 		}
 	}
