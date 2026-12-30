@@ -1,0 +1,12 @@
+[Unit]
+Description=Hydrat Exit Router - Periodic reconciliation (30s)
+Requires=hydrat-exit-router.service
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30s
+AccuracySec=1s
+Persistent=no
+
+[Install]
+WantedBy=timers.target

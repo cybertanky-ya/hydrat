@@ -4,9 +4,12 @@ services:
       context: .
       dockerfile: Dockerfile
     image: hydrat:dev
+    # Тестовый стенд hydrat-test имеет 1 CPU; базовый compose задаёт cpus: 1.5.
+    cpus: 1.0
 
   controller:
     build:
       context: .
       dockerfile: Dockerfile
     image: hydrat:dev
+    cpus: 0.5

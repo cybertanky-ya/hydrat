@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/only-hydrat/hydrat/internal/exitplan"
 )
 
 func VLESSOutbound(link, tag string) (map[string]any, error) {
@@ -205,6 +207,25 @@ func TorOutbound(socksAddress, tag, clientID string, secret []byte) map[string]a
 			"users": []any{map[string]any{"user": "hydrat-" + clientID, "pass": password}},
 		}}},
 	}
+}
+
+// InterfaceExitOutbound builds a freedom outbound for a host-managed interface
+// exit. Traffic is routed by fwmark (MarkBase | exitID) through the veth pair;
+// sockopt.interface is deliberately never emitted (Xray issue #7160 silently
+// falls back to the main routing table when the interface disappears).
+func InterfaceExitOutbound(exitID int, tag string) (map[string]any, error) {
+	if exitID < exitplan.MinExitID || exitID > exitplan.MaxExitID {
+		return nil, fmt.Errorf("exit id %d out of range %d..%d", exitID, exitplan.MinExitID, exitplan.MaxExitID)
+	}
+	mark := exitplan.MarkBase | exitID
+	return map[string]any{
+		"tag":      tag,
+		"protocol": "freedom",
+		"settings": map[string]any{"domainStrategy": "UseIPv4"},
+		"streamSettings": map[string]any{
+			"sockopt": map[string]any{"mark": mark},
+		},
+	}, nil
 }
 
 func first(query url.Values, key, fallback string) string {

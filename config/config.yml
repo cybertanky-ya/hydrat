@@ -129,3 +129,18 @@ controller:
 scheduler:
   improve_ratio: 0.30
   max_moves: 1
+
+exits:
+  enabled: true
+  dir: /data/exits
+  mark_base: 1213792256 # 0x48590000
+  mark_mask: 4294901760 # 0xFFFF0000
+  table_base: 4400
+  agent_table: 4400
+  agent_rule_prio: 9999
+  veth_host: veth-hy-h
+  veth_container: veth-hy-c
+  veth_host_ip: 169.254.77.1/30
+  veth_container_ip: 169.254.77.2/30
+  default_handshake_timeout_sec: 180
+  status_stale_threshold: 5m

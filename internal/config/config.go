@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/only-hydrat/hydrat/internal/exitplan"
 	"github.com/only-hydrat/hydrat/internal/failoverbudget"
 	"github.com/only-hydrat/hydrat/internal/probetimeout"
 	"github.com/only-hydrat/hydrat/internal/qoe"
@@ -39,6 +40,23 @@ type Config struct {
 	WireGuard    WireGuardConfig    `yaml:"wireguard"`
 	Xray         XrayConfig         `yaml:"xray"`
 	Controller   ControllerConfig   `yaml:"controller"`
+	Exits        ExitsConfig        `yaml:"exits"`
+}
+
+type ExitsConfig struct {
+	Enabled                    bool          `yaml:"enabled"`
+	Dir                        string        `yaml:"dir"`
+	MarkBase                   int64         `yaml:"mark_base"`
+	MarkMask                   int64         `yaml:"mark_mask"`
+	TableBase                  int           `yaml:"table_base"`
+	AgentTable                 int           `yaml:"agent_table"`
+	AgentRulePrio              int           `yaml:"agent_rule_prio"`
+	VethHost                   string        `yaml:"veth_host"`
+	VethContainer              string        `yaml:"veth_container"`
+	VethHostIP                 string        `yaml:"veth_host_ip"`
+	VethContainerIP            string        `yaml:"veth_container_ip"`
+	DefaultHandshakeTimeoutSec int           `yaml:"default_handshake_timeout_sec"`
+	StatusStaleThreshold       time.Duration `yaml:"status_stale_threshold"`
 }
 
 type PortalConfig struct {
@@ -369,6 +387,21 @@ func Defaults() Config {
 			CycleSeconds: 300, SourceRefreshSeconds: 3600, ProbeSeconds: 300,
 			HardFailoverBudget:      800 * time.Millisecond,
 			PlacementPreemptTimeout: 100 * time.Millisecond,
+		},
+		Exits: ExitsConfig{
+			Enabled:                    true,
+			Dir:                        "/data/exits",
+			MarkBase:                   0x48590000,
+			MarkMask:                   0xFFFF0000,
+			TableBase:                  4400,
+			AgentTable:                 4400,
+			AgentRulePrio:              9999,
+			VethHost:                   "veth-hy-h",
+			VethContainer:              "veth-hy-c",
+			VethHostIP:                 "169.254.77.1/30",
+			VethContainerIP:            "169.254.77.2/30",
+			DefaultHandshakeTimeoutSec: 180,
+			StatusStaleThreshold:       5 * time.Minute,
 		},
 	}
 }
@@ -785,6 +818,72 @@ func (c Config) Validate() error {
 	}
 	if c.Scheduler.ImproveRatio < 0 || c.Scheduler.MaxMoves <= 0 {
 		return errors.New("invalid scheduler policy")
+	}
+	if err := c.ValidateExits(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c Config) ValidateExits() error {
+	e := c.Exits
+	if !e.Enabled {
+		return nil
+	}
+	if strings.TrimSpace(e.Dir) == "" {
+		return errors.New("exits.dir must not be empty when exits are enabled")
+	}
+	if e.MarkBase < 0 || e.MarkBase > 0xFFFFFFFF {
+		return errors.New("exits.mark_base must fit in 32 bits")
+	}
+	if e.MarkMask <= 0 || e.MarkMask > 0xFFFFFFFF {
+		return errors.New("exits.mark_mask must be a non-zero 32-bit mask")
+	}
+	if e.MarkBase&^e.MarkMask != 0 {
+		return errors.New("exits.mark_base must be contained in exits.mark_mask")
+	}
+	// Exit ids occupy the low 10 bits (1..999); the agent rule mask must
+	// ignore them so all exits share one agent lookup rule.
+	if e.MarkMask&0x3FF != 0 {
+		return errors.New("exits.mark_mask must not cover the low 10 exit id bits")
+	}
+	if e.TableBase < 1 || e.TableBase+exitplan.MaxExitID > 65535 {
+		return errors.New("exits.table_base must leave room for 999 exit tables")
+	}
+	if e.AgentTable < 1 || e.AgentTable > 65535 {
+		return errors.New("exits.agent_table must be between 1 and 65535")
+	}
+	if e.AgentRulePrio < 1 || e.AgentRulePrio > 32767 {
+		return errors.New("exits.agent_rule_prio must be between 1 and 32767")
+	}
+	for name, value := range map[string]string{
+		"exits.veth_host":      e.VethHost,
+		"exits.veth_container": e.VethContainer,
+	} {
+		if !exitplan.ValidHostIface(value) {
+			return fmt.Errorf("%s %q must match ^[A-Za-z0-9_.-]{1,15}$", name, value)
+		}
+	}
+	if e.VethHost == e.VethContainer {
+		return errors.New("exits.veth_host and exits.veth_container must be distinct")
+	}
+	for name, value := range map[string]string{
+		"exits.veth_host_ip":      e.VethHostIP,
+		"exits.veth_container_ip": e.VethContainerIP,
+	} {
+		prefix, err := netip.ParsePrefix(value)
+		if err != nil || !prefix.Addr().Is4() {
+			return fmt.Errorf("%s %q must be a valid IPv4 CIDR", name, value)
+		}
+	}
+	if e.VethHostIP == e.VethContainerIP {
+		return errors.New("exits.veth_host_ip and exits.veth_container_ip must be distinct")
+	}
+	if e.DefaultHandshakeTimeoutSec <= 0 {
+		return errors.New("exits.default_handshake_timeout_sec must be positive")
+	}
+	if e.StatusStaleThreshold <= 0 {
+		return errors.New("exits.status_stale_threshold must be positive")
 	}
 	return nil
 }

@@ -225,7 +225,53 @@ func (store *Store) initialize(ctx context.Context) error {
 	if err := store.migrateOnionPermission(ctx); err != nil {
 		return err
 	}
-	return store.migrateOnionQoE(ctx)
+	if err := store.migrateOnionQoE(ctx); err != nil {
+		return err
+	}
+	return store.migrateExits(ctx)
+}
+
+func (store *Store) migrateExits(ctx context.Context) error {
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin exits migration: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS exits (
+			id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 999),
+			name TEXT NOT NULL,
+			kind TEXT NOT NULL CHECK(kind IN ('wireguard','amneziawg','tun','unknown')),
+			host_iface TEXT NOT NULL,
+			mark INTEGER NOT NULL,
+			table_id INTEGER NOT NULL,
+			mtu INTEGER,
+			endpoint TEXT NOT NULL DEFAULT '',
+			handshake_timeout_sec INTEGER,
+			udp_enabled INTEGER NOT NULL DEFAULT 1,
+			weight INTEGER NOT NULL DEFAULT 100,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		)
+	`); err != nil {
+		return fmt.Errorf("create exits table: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		CREATE INDEX IF NOT EXISTS exits_enabled_idx ON exits(enabled)
+	`); err != nil {
+		return fmt.Errorf("create exits enabled index: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT OR IGNORE INTO schema_migrations(version, applied_at)
+		VALUES (19, unixepoch())
+	`); err != nil {
+		return fmt.Errorf("record schema version 19: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit exits migration: %w", err)
+	}
+	return nil
 }
 
 func (store *Store) migrateRoutingEvidence(ctx context.Context) error {

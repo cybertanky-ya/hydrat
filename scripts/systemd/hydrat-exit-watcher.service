@@ -1,0 +1,20 @@
+[Unit]
+Description=Hydrat Exit Watcher - React to hydrat container start events
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/hydrat-dev
+Environment=DATA_DIR=/opt/hydrat-dev/data
+ExecStart=/opt/hydrat-dev/scripts/hydrat-exit-watcher.sh
+Restart=always
+RestartSec=5
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE
+AmbientCapabilities=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
