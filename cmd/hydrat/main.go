@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -970,17 +971,42 @@ func runController(ctx context.Context, cfg config.Config) error {
 		go func() {
 			ticker := time.NewTicker(30 * time.Second)
 			defer ticker.Stop()
+			// Repeated sync failures are summarized once per minute with a
+			// suppressed count, the same convention as plan_apply: the temp
+			// file name inside the error changes every attempt, so identical
+			// failures are keyed by their stable error class.
+			var (
+				lastCode   string
+				lastLogged time.Time
+				suppressed uint64
+			)
 			for {
 				select {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
 					syncCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-					if _, err := exitPlans.Sync(syncCtx); err != nil &&
-						!errors.Is(err, context.Canceled) {
-						log.Printf("exit plan sync: %v", err)
-					}
+					written, err := exitPlans.Sync(syncCtx)
 					cancel()
+					switch {
+					case err != nil && !errors.Is(err, context.Canceled):
+						code := "failed"
+						if errors.Is(err, fs.ErrPermission) {
+							code = "permission_denied"
+						}
+						now := time.Now()
+						if code == lastCode && now.Before(lastLogged.Add(time.Minute)) {
+							suppressed++
+							continue
+						}
+						log.Printf("exit plan sync outcome=failed code=%s suppressed=%d err=%v", code, suppressed, err)
+						lastCode, lastLogged, suppressed = code, now, 0
+					case err == nil && written && lastCode != "":
+						log.Printf("exit plan sync outcome=applied suppressed=%d", suppressed)
+						lastCode, lastLogged, suppressed = "", time.Time{}, 0
+					default:
+						lastCode, suppressed = "", 0
+					}
 				}
 			}
 		}()
