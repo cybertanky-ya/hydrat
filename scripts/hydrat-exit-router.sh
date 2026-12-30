@@ -31,6 +31,11 @@ VETH_HOST_IP="169.254.77.1/30"
 VETH_CONTAINER_IP="169.254.77.2/30"
 LOCK_FILE="${HYDRAT_EXIT_LOCK_FILE:-/run/lock/hydrat-exit-router.lock}"
 CONTAINER_NAME="${HYDRAT_CONTAINER:-}"
+# The controller container writes plan.json into EXITS_DIR as this uid:gid
+# (compose runs the controller with user: "10001:10001"). The script creates
+# the directory as root, so it must hand ownership over explicitly.
+EXITS_UID="${HYDRAT_EXITS_UID:-10001}"
+EXITS_GID="${HYDRAT_EXITS_GID:-10001}"
 
 PLAN_GENERATION=0
 declare -a PLAN_IDS=() PLAN_NAMES=() PLAN_KINDS=() PLAN_IFACES=() PLAN_ENABLED=() PLAN_TIMEOUTS=()
@@ -517,6 +522,10 @@ write_inventory() {
 main() {
   trap 'log "aborted at line $LINENO: $BASH_COMMAND"' ERR
   acquire_lock
+  mkdir -p "$EXITS_DIR"
+  if ! chown "$EXITS_UID:$EXITS_GID" "$EXITS_DIR"; then
+    log_warn "failed to chown $EXITS_DIR to $EXITS_UID:$EXITS_GID; controller plan.json writes may fail"
+  fi
   load_plan
   find_agent_pid
   ensure_veth_pair
@@ -525,7 +534,6 @@ main() {
   reconcile_routes
   render_nftables
   ensure_docker_user_rules
-  mkdir -p "$EXITS_DIR"
   collect_status
   write_inventory
   log "applied plan generation=${PLAN_GENERATION} active_exits=${#ACTIVE_IDS[@]}"
