@@ -689,8 +689,7 @@ func (engine *Engine) pendingHardPlanPrimariesCurrent(
 			candidate, exists := snapshot.allByID[udpID]
 			health, healthy := snapshot.healthByID[udpID]
 			if !exists || !healthy || !health.Available ||
-				candidate.Protocol != scheduler.ProtocolVLESS ||
-				!candidate.UDPQualified || candidate.CircuitOpen {
+				!scheduler.CanServeUDP(candidate) || candidate.CircuitOpen {
 				return false, nil
 			}
 		}

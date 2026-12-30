@@ -63,7 +63,7 @@ func (engine *Engine) servingPrimaries(ctx context.Context, now time.Time, reaso
 			row := snapshot.rowsByID[transport.id]
 			qualified := candidate.TCPQualified
 			if transport.network == "udp" {
-				qualified = candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified
+				qualified = scheduler.CanServeUDP(candidate)
 			}
 			if !exists || !qualified || !health.Available || health.ActiveHardFailure || candidate.CircuitOpen ||
 				row.Lifecycle != store.CandidateLifecycleActive || placement.IsExcluded(now, client.ID, transport.id) {

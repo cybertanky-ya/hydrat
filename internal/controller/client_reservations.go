@@ -78,7 +78,7 @@ func returningAssignment(now time.Time, client scheduler.Client, clients []sched
 			candidate.Retiring || candidate.CircuitOpen || candidate.QoEStatus == qoe.StatusDegraded {
 			return false
 		}
-		if network == "tcp" && !candidate.TCPQualified || network == "udp" && (!candidate.UDPQualified || candidate.Protocol != scheduler.ProtocolVLESS) {
+		if network == "tcp" && !candidate.TCPQualified || network == "udp" && !scheduler.CanServeUDP(candidate) {
 			return false
 		}
 		load := 0

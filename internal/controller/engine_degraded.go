@@ -34,7 +34,7 @@ func canRecoverManualAssignedTransport(
 			for _, candidate := range candidates {
 				qualified := candidate.TCPQualified
 				if current.network == "udp" {
-					qualified = candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified
+					qualified = scheduler.CanServeUDP(candidate)
 				}
 				if candidate.ID != current.id && qualified && candidate.ReserveEligible &&
 					!candidate.CircuitOpen && !candidate.Retiring &&
@@ -101,8 +101,7 @@ func canRecoverStaticallyBlockedAppliedTransport(
 	canTCP, canUDP := false, false
 	for _, candidate := range candidates {
 		canTCP = canTCP || candidate.TCPQualified
-		canUDP = canUDP ||
-			(candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified)
+		canUDP = canUDP || scheduler.CanServeUDP(candidate)
 	}
 	if !(blockedTCP && canTCP) && !(blockedUDP && canUDP) {
 		return false
@@ -138,8 +137,7 @@ func canRecoverDegradedAssignedTransport(
 			}
 			qualified := candidate.TCPQualified
 			if network == "udp" {
-				qualified = candidate.Protocol == scheduler.ProtocolVLESS &&
-					candidate.UDPQualified
+				qualified = scheduler.CanServeUDP(candidate)
 			}
 			if qualified {
 				return true
@@ -180,8 +178,7 @@ func boundedDegradedAvailabilityCandidates(
 	}
 	result := make([]scheduler.Candidate, 0, min(len(candidates), limit))
 	for _, candidate := range candidates {
-		if !candidate.TCPQualified &&
-			!(candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified) {
+		if !candidate.TCPQualified && !scheduler.CanServeUDP(candidate) {
 			continue
 		}
 		result = append(result, candidate)
@@ -191,7 +188,7 @@ func boundedDegradedAvailabilityCandidates(
 		if candidate.TCPQualified {
 			count++
 		}
-		if candidate.Protocol == scheduler.ProtocolVLESS && candidate.UDPQualified {
+		if scheduler.CanServeUDP(candidate) {
 			count++
 		}
 		return count
