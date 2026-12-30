@@ -91,7 +91,7 @@ function setView(name) {
   if (showOnionGuide || showI2PGuide) name = "system";
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.dataset.view === name));
   document.querySelectorAll("[data-nav]").forEach((item) => item.classList.toggle("active", item.dataset.nav === name));
-  $("page-title").textContent = {overview:tr("Обзор"),clients:tr("Клиенты"),sources:tr("Источники"),candidates:tr("Кандидаты"),system:tr("Система")}[name];
+  $("page-title").textContent = {overview:tr("Обзор"),clients:tr("Клиенты"),sources:tr("Источники"),exits:tr("Выходы-интерфейсы"),candidates:tr("Кандидаты"),system:tr("Система")}[name];
   history.replaceState(null, "", `#${showOnionGuide ? "system-onion" : showI2PGuide ? "system-i2p" : name}`);
   if (showOnionGuide) {
     $("onion-guide").open = true;
@@ -103,6 +103,7 @@ function setView(name) {
   }
   if (adminToken) {
     if (name === "candidates") loadCandidates(true);
+    if (name === "exits") { loadExits(); loadExitInventory(); }
     if (name === "system") { loadSystem(); loadUpdates(); }
   }
 }
@@ -155,6 +156,7 @@ $("auth-form").addEventListener("submit", async (event) => {
   }
   try {
     await Promise.all([loadOverview(), loadClients(), loadSources(), loadSystem(), loadUpdates()]);
+    if ((location.hash.slice(1) || "overview") === "exits") { loadExits(); loadExitInventory(); }
     notify(tr("Админ-панель подключена"));
   } catch (error) { notify(error.message, true); }
 });
@@ -361,6 +363,198 @@ async function deleteSource(source) {
   try { await request(`/api/admin/sources/${source.id}`, {method:"DELETE"}, true); await Promise.all([loadSources(), loadOverview()]); }
   catch (error) { notify(error.message, true); }
 }
+
+const exitKinds = {wireguard:"WireGuard", amneziawg:"AmneziaWG", tun:tr("TUN"), unknown:tr("Неизвестен")};
+const exitHandshakeStates = {
+  down:tr("Линк down"), pending:tr("Ожидает handshake"), timeout:tr("Handshake timeout"),
+  ok:tr("Handshake ok"), none:tr("Линк up"), "":tr("Нет данных")
+};
+
+function handshakeBadgeStyle(status) {
+  switch (status) {
+    case "ok": return "good";
+    case "pending": return "warn";
+    case "timeout": case "down": return "bad";
+    default: return "neutral";
+  }
+}
+
+function exitVethBadge(exit) {
+  if (!exit.veth_exists) return badge(tr("veth отсутствует"), "bad");
+  if (!exit.veth_up || exit.veth_carrier === 0) return badge(tr("veth down"), "warn");
+  return badge(tr("veth up"), "good");
+}
+
+function renderExitRow(exit) {
+  const row = node("article", "data-row");
+  const identity = node("div");
+  identity.append(node("strong", "", exit.name), node("small", "", `${exit.host_iface} · ${stateLabel(exitKinds, exit.kind)}`));
+  identity.append(node("small", "", `mark 0x${(exit.mark >>> 0).toString(16).toUpperCase()} · table ${exit.table_id}`));
+  row.append(identity);
+  const linkValue = exit.handshake_status ? stateLabel(exitHandshakeStates, exit.handshake_status) : tr("Нет данных");
+  row.append(metric(tr("Линк"), linkValue));
+  row.append(metric(tr("TCP / UDP"), `${exit.tcp_qualified ? "TCP ✓" : "TCP ✕"} / ${exit.udp_qualified ? "UDP ✓" : "UDP ✕"}`));
+  row.append(badge(exit.enabled ? tr("Включён") : tr("Выключен"), exit.enabled ? "good" : "warn"));
+  const meta = node("div", "actions candidate-meta");
+  meta.append(badge(`Handshake · ${stateLabel(exitHandshakeStates, exit.handshake_status || "")}`, handshakeBadgeStyle(exit.handshake_status)));
+  meta.append(exitVethBadge(exit));
+  if (exit.last_handshake_age_sec != null) meta.append(node("span", "cell-label", tr("handshake {0} с", exit.last_handshake_age_sec)));
+  if (exit.latency_ms != null) meta.append(node("span", "cell-label", tr("{0} мс", Math.round(exit.latency_ms))));
+  if (exit.throughput_mbps != null) meta.append(node("span", "cell-label", tr("{0} Мбит/с", exit.throughput_mbps.toFixed(1))));
+  meta.append(node("span", "cell-label", `${tr("Клиенты")}: ${(exit.assigned_clients || []).join(", ") || "—"}`));
+  if (exit.reason) meta.append(node("span", "cell-label", exit.reason));
+  meta.append(
+    button(exit.enabled ? tr("Отключить") : tr("Включить"), () => toggleExit(exit)),
+    button(tr("Проверить сейчас"), () => triggerExitProbe(exit)),
+    button(tr("Изменить"), () => editExit(exit)),
+    button(tr("Удалить"), () => deleteExit(exit), "danger")
+  );
+  row.append(meta);
+  return row;
+}
+
+async function loadExits() {
+  const target = $("admin-exits");
+  try {
+    const data = await request("/api/admin/exits", {}, true);
+    const exits = data.exits || [];
+    target.replaceChildren();
+    target.className = "data-list";
+    if (!exits.length) {
+      target.className = "data-list empty";
+      target.textContent = tr("Выходов пока нет");
+      return;
+    }
+    exits.forEach((exit) => target.append(renderExitRow(exit)));
+  } catch (error) {
+    target.className = "data-list empty";
+    target.textContent = error.message;
+  }
+}
+
+async function loadExitInventory() {
+  const select = $("exit-inventory");
+  select.replaceChildren();
+  const placeholder = node("option", "", tr("— выберите интерфейс —"));
+  placeholder.value = "";
+  select.append(placeholder);
+  try {
+    const data = await request("/api/admin/exits/inventory", {}, true);
+    (data.inventory || []).forEach((item) => {
+      const option = node("option", "", item.occupied ? `${item.name} · ${tr("занят")}: ${item.occupied_by_name}` : item.name);
+      option.value = item.name;
+      if (item.occupied) option.disabled = true;
+      select.append(option);
+    });
+  } catch {
+    // The host script has not published an inventory yet: manual entry stays available.
+  }
+}
+
+function updateExitHandshakeField() {
+  const kind = $("exit-kind").value;
+  $("exit-handshake-field").hidden = !(kind === "wireguard" || kind === "amneziawg");
+}
+$("exit-kind").addEventListener("change", updateExitHandshakeField);
+
+$("exit-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const kind = $("exit-kind").value;
+  const iface = $("exit-iface").value.trim() || $("exit-inventory").value;
+  const body = {
+    name: $("exit-name").value.trim(), kind, host_iface: iface,
+    endpoint: $("exit-endpoint").value.trim(),
+    weight: Number($("exit-weight").value) || 100,
+    udp_enabled: $("exit-udp").checked
+  };
+  if (!iface) { notify(tr("Укажите хостовый интерфейс"), true); return; }
+  const timeout = Number($("exit-timeout").value);
+  if ((kind === "wireguard" || kind === "amneziawg") && timeout > 0) body.handshake_timeout_sec = timeout;
+  const mtu = Number($("exit-mtu").value);
+  if (mtu > 0) body.mtu = mtu;
+  try {
+    await request("/api/admin/exits", {method:"POST", body}, true);
+    $("exit-name").value = "";
+    $("exit-iface").value = "";
+    $("exit-endpoint").value = "";
+    $("exit-mtu").value = "";
+    $("exit-udp").checked = false;
+    $("exit-timeout").value = "180";
+    $("exit-weight").value = "100";
+    updateExitHandshakeField();
+    await Promise.all([loadExits(), loadExitInventory()]);
+    notify(tr("Выход создан"));
+  } catch (error) { notify(error.message, true); }
+});
+
+async function toggleExit(exit) {
+  try {
+    await request(`/api/admin/exits/${exit.id}`, {method:"PATCH", body:{enabled:!exit.enabled}}, true);
+    await loadExits();
+  } catch (error) { notify(error.message, true); }
+}
+
+async function triggerExitProbe(exit) {
+  try {
+    notify(tr("Проверяем выход…"));
+    await request(`/api/admin/exits/${exit.id}/probe`, {method:"POST"}, true);
+    await loadExits();
+    notify(tr("Проверка выполнена"));
+  } catch (error) { notify(error.message, true); }
+}
+
+let editingExitId = null;
+function editExit(exit) {
+  editingExitId = exit.id;
+  $("input-exit-name").value = exit.name;
+  $("input-exit-kind").value = exit.kind;
+  $("input-exit-iface").value = exit.host_iface;
+  $("input-exit-endpoint").value = exit.endpoint || "";
+  $("input-exit-timeout").value = exit.handshake_timeout_sec != null ? exit.handshake_timeout_sec : "";
+  $("input-exit-mtu").value = exit.mtu != null ? exit.mtu : "";
+  $("input-exit-weight").value = exit.weight;
+  $("input-exit-udp").checked = !!exit.udp_enabled;
+  $("input-exit-enabled").checked = !!exit.enabled;
+  $("exit-dialog").showModal();
+}
+
+$("exit-edit-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const body = {
+    name: $("input-exit-name").value.trim(),
+    kind: $("input-exit-kind").value,
+    host_iface: $("input-exit-iface").value.trim(),
+    endpoint: $("input-exit-endpoint").value.trim(),
+    udp_enabled: $("input-exit-udp").checked,
+    enabled: $("input-exit-enabled").checked
+  };
+  const weight = Number($("input-exit-weight").value);
+  if (weight > 0) body.weight = weight;
+  const timeout = Number($("input-exit-timeout").value);
+  if (timeout > 0) body.handshake_timeout_sec = timeout;
+  const mtu = Number($("input-exit-mtu").value);
+  if (mtu > 0) body.mtu = mtu;
+  try {
+    await request(`/api/admin/exits/${editingExitId}`, {method:"PATCH", body}, true);
+    $("exit-dialog").close();
+    await Promise.all([loadExits(), loadExitInventory()]);
+    notify(tr("Выход обновлён"));
+  } catch (error) { notify(error.message, true); }
+});
+
+async function deleteExit(exit) {
+  if (!confirm(tr("Удалить выход {0}? Правила на хосте будут очищены.", exit.name))) return;
+  try {
+    await request(`/api/admin/exits/${exit.id}`, {method:"DELETE"}, true);
+    await Promise.all([loadExits(), loadExitInventory()]);
+    notify(tr("Выход удалён"));
+  } catch (error) { notify(error.message, true); }
+}
+
+$("exit-refresh").addEventListener("click", () => { loadExits(); loadExitInventory(); });
+$("exit-close").addEventListener("click", () => $("exit-dialog").close());
+$("exit-edit-cancel").addEventListener("click", () => $("exit-dialog").close());
+updateExitHandshakeField();
 
 async function loadCandidates(reset = false) {
   if (reset) candidateOffset = 0;

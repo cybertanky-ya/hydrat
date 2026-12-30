@@ -20,6 +20,7 @@
         <button class="nav-item active" data-nav="overview"><span>{{t "Обзор"}}</span></button>
         <button class="nav-item" data-nav="clients"><span>{{t "Клиенты"}}</span></button>
         <button class="nav-item" data-nav="sources"><span>{{t "Источники"}}</span></button>
+        <button class="nav-item" data-nav="exits"><span>{{t "Выходы-интерфейсы"}}</span></button>
         <button class="nav-item" data-nav="candidates"><span>{{t "Кандидаты"}}</span></button>
         <button class="nav-item" data-nav="system"><span>{{t "Система"}}</span></button>
       </nav>
@@ -124,6 +125,54 @@
           </div>
           <div id="admin-candidates" class="data-list empty">{{t "Нет данных"}}</div>
           <div class="pager"><span id="candidate-total">{{t "0 кандидатов"}}</span><button id="candidate-more" class="button ghost" type="button">{{t "Показать ещё"}}</button></div>
+        </div>
+      </section>
+
+      <section class="view" data-view="exits">
+        <div class="split exits-layout">
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2>{{t "Добавить выход"}}</h2><p>{{t "Хостовый интерфейс, маршрутизируемый через fwmark."}}</p></div>
+            </div>
+            <form id="exit-form" class="exit-form">
+              <label for="exit-name">{{t "Имя выхода"}}</label>
+              <input id="exit-name" required autocomplete="off" placeholder="{{t "Например, домашний WG"}}">
+              <label for="exit-kind">{{t "Тип"}}</label>
+              <select id="exit-kind">
+                <option value="wireguard">WireGuard</option>
+                <option value="amneziawg">AmneziaWG</option>
+                <option value="tun">{{t "TUN (OpenVPN / sing-box)"}}</option>
+              </select>
+              <label for="exit-inventory">{{t "Хостовый интерфейс"}}</label>
+              <select id="exit-inventory"></select>
+              <input id="exit-iface" autocomplete="off" placeholder="{{t "или введите имя вручную"}}">
+              <p class="field-hint">{{t "Ручной ввод — если интерфейс поднимется позже."}}</p>
+              <div id="exit-handshake-field">
+                <label for="exit-timeout">{{t "Handshake timeout, сек"}}</label>
+                <input id="exit-timeout" type="number" min="1" value="180">
+              </div>
+              <label for="exit-mtu">{{t "MTU (необязательно)"}}</label>
+              <input id="exit-mtu" type="number" min="1" max="65535" placeholder="1420">
+              <label for="exit-endpoint">{{t "Endpoint (необязательно)"}}</label>
+              <input id="exit-endpoint" autocomplete="off" placeholder="host:port">
+              <p class="field-hint">{{t "Для TUN endpoint задаёт failure domain."}}</p>
+              <label for="exit-weight">{{t "Вес"}}</label>
+              <input id="exit-weight" type="number" min="1" value="100">
+              <div class="checkboxes">
+                <label><input id="exit-udp" type="checkbox"><span>{{t "Разрешить UDP"}}</span></label>
+              </div>
+              <div class="button-row">
+                <button id="exit-create" class="button primary" type="submit">{{t "Создать"}}</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>{{t "Выходы"}}</h2>
+              <button id="exit-refresh" class="button ghost" type="button">{{t "Обновить"}}</button>
+            </div>
+            <div id="admin-exits" class="data-list empty">{{t "Нет данных"}}</div>
+          </div>
         </div>
       </section>
 
@@ -297,6 +346,55 @@
       <div class="button-row dialog-actions">
         <button id="routing-cancel" class="button ghost" type="button">{{t "Отмена"}}</button>
         <button id="routing-submit" class="button primary" type="submit">{{t "Сохранить правила"}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="exit-dialog">
+    <div class="dialog-head">
+      <h2>{{t "Изменить выход"}}</h2>
+      <button id="exit-close" class="icon-button" aria-label="{{t "Закрыть"}}">×</button>
+    </div>
+    <form id="exit-edit-form">
+      <div>
+        <label for="input-exit-name">{{t "Имя выхода"}}</label>
+        <input id="input-exit-name" type="text" class="input" required>
+      </div>
+      <div>
+        <label for="input-exit-kind">{{t "Тип"}}</label>
+        <select id="input-exit-kind" class="input">
+          <option value="wireguard">WireGuard</option>
+          <option value="amneziawg">AmneziaWG</option>
+          <option value="tun">{{t "TUN (OpenVPN / sing-box)"}}</option>
+        </select>
+      </div>
+      <div>
+        <label for="input-exit-iface">{{t "Хостовый интерфейс"}}</label>
+        <input id="input-exit-iface" type="text" class="input" required>
+      </div>
+      <div>
+        <label for="input-exit-endpoint">{{t "Endpoint (необязательно)"}}</label>
+        <input id="input-exit-endpoint" type="text" class="input" placeholder="host:port">
+      </div>
+      <div>
+        <label for="input-exit-timeout">{{t "Handshake timeout, сек"}}</label>
+        <input id="input-exit-timeout" type="number" min="1" class="input">
+      </div>
+      <div>
+        <label for="input-exit-mtu">{{t "MTU (необязательно)"}}</label>
+        <input id="input-exit-mtu" type="number" min="1" max="65535" class="input">
+      </div>
+      <div>
+        <label for="input-exit-weight">{{t "Вес"}}</label>
+        <input id="input-exit-weight" type="number" min="1" class="input">
+      </div>
+      <div class="checkboxes">
+        <label><input id="input-exit-udp" type="checkbox"><span>{{t "Разрешить UDP"}}</span></label>
+        <label><input id="input-exit-enabled" type="checkbox"><span>{{t "Включён"}}</span></label>
+      </div>
+      <div class="button-row dialog-actions">
+        <button id="exit-edit-cancel" class="button ghost" type="button">{{t "Отмена"}}</button>
+        <button id="exit-edit-submit" class="button primary" type="submit">{{t "Сохранить"}}</button>
       </div>
     </form>
   </dialog>

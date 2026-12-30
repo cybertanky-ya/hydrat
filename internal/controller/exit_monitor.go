@@ -424,6 +424,42 @@ func (monitor *ExitMonitor) ExitRoutes() []ExitRouteState {
 	return result
 }
 
+// ProbeNow runs an immediate full probe for one exit and records the observed
+// state, bypassing the poll interval. The cold-handshake hint is reset so a
+// newly enabled wireguard/amneziawg exit receives the agent's one-shot
+// cold-handshake retry on this operator-triggered check. The latest status
+// report entry is used for the failure domain; a missing report does not stop
+// the probe (the agent fails closed on an unusable veth).
+func (monitor *ExitMonitor) ProbeNow(ctx context.Context, exit store.Exit) (ExitRouteState, error) {
+	if monitor.ProbeFull == nil {
+		return ExitRouteState{}, errors.New("probe agent is unavailable")
+	}
+	var status exitplan.InterfaceStatus
+	if report, err := exitplan.ReadStatus(monitor.Dir, monitor.staleThreshold()); err == nil {
+		for _, entry := range report.Exits {
+			if entry.ID == exit.ID {
+				status = entry
+				break
+			}
+		}
+	}
+	monitor.mu.Lock()
+	if monitor.probed == nil {
+		monitor.probed = make(map[int]bool)
+	}
+	delete(monitor.probed, exit.ID)
+	monitor.mu.Unlock()
+	now := monitor.now()
+	monitor.probeExit(ctx, now, exit, status)
+	monitor.mu.Lock()
+	defer monitor.mu.Unlock()
+	state, exists := monitor.states[exit.ID]
+	if !exists {
+		return ExitRouteState{}, errors.New("exit probe did not record a state")
+	}
+	return state, nil
+}
+
 // exitFailureDomain resolves the failure domain of an exit: the manually
 // configured endpoint wins, then the observed status endpoint, and finally the
 // interface name (tun exits without a discoverable endpoint).

@@ -17,8 +17,8 @@ test("idle client is not presented as active and keeps bootstrap separate", asyn
 
 function dashboard(fetchAdmin) {
   let doc;
-  const elements = new Map([...html.matchAll(/id="([^"]+)"/g)].map(([, id]) => [id, {
-    tagName: "div",
+  const mockElement = (tag, id) => ({
+    tagName: tag,
     id,
     value: "",
     className: "",
@@ -28,22 +28,15 @@ function dashboard(fetchAdmin) {
     addEventListener(type, listener) { this.listeners[type] = listener; },
     focus() { doc.activeElement = this; },
     append(...items) { this.children.push(...items); },
-    replaceChildren(...items) { this.children = [...items]; }
-  }]));
+    replaceChildren(...items) { this.children = [...items]; },
+    showModal() { this.open = true; },
+    close() { this.open = false; }
+  });
+  const elements = new Map([...html.matchAll(/id="([^"]+)"/g)].map(([, id]) => [id, mockElement("div", id)]));
   doc = {
     activeElement: null,
     getElementById: (id) => elements.get(id),
-    createElement: (tag) => ({
-      tagName: tag,
-      value: "",
-      className: "",
-      textContent: "",
-      children: [],
-      listeners: {},
-      addEventListener(type, listener) { this.listeners[type] = listener; },
-      append(...items) { this.children.push(...items); },
-      replaceChildren(...items) { this.children = [...items]; }
-    }),
+    createElement: (tag) => mockElement(tag),
     querySelector: () => ({textContent: ""}),
     querySelectorAll: () => []
   };
@@ -382,4 +375,154 @@ test("rollback status keeps polling after temporary loss of the updater", async 
   await runInContext('adminToken="token"; loadUpdates()', page.context);
   await runInContext("loadUpdates()", page.context);
   assert.equal(timers.filter(timer => timer.delay === 3000).length, 2);
+});
+
+const sampleExit = {
+  id: 1, name: "wg-home", kind: "wireguard", host_iface: "wg0",
+  enabled: true, udp_enabled: true, weight: 100,
+  mark: 0x48590001, table_id: 4401,
+  carrier: 1, operstate: "up", handshake_status: "ok", last_handshake_age_sec: 12,
+  tcp_qualified: true, udp_qualified: true, latency_ms: 42, throughput_mbps: 18.5,
+  assigned_clients: ["alice"],
+  veth_exists: true, veth_up: true, veth_carrier: 1
+};
+
+function allText(element) {
+  return [element.textContent, ...(element.children || []).flatMap(allText)].join(" | ");
+}
+
+test("loadExits renders enriched interface-exit rows", async () => {
+  const page = dashboard(async (url) => url === "/api/admin/exits"
+    ? Response.json({exits: [sampleExit]})
+    : Response.json({}));
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExits()", page.context);
+  const target = page.elements.get("admin-exits");
+  assert.equal(target.children.length, 1);
+  const text = allText(target.children[0]);
+  assert.ok(text.includes("wg-home"), text);
+  assert.ok(text.includes("wg0"), text);
+  assert.ok(text.includes("WireGuard"), text);
+  assert.ok(text.includes("48590001"), "mark missing: " + text);
+  assert.ok(text.includes("4401"), "table missing: " + text);
+  assert.ok(text.includes("alice"), text);
+  assert.ok(text.includes("TCP ✓") && text.includes("UDP ✓"), text);
+});
+
+test("loadExits shows the empty state", async () => {
+  const page = dashboard(async () => Response.json({exits: []}));
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExits()", page.context);
+  const target = page.elements.get("admin-exits");
+  assert.equal(target.className, "data-list empty");
+  assert.equal(target.textContent, "Выходов пока нет");
+});
+
+test("loadExitInventory lists free and occupied interfaces", async () => {
+  const page = dashboard(async (url) => url === "/api/admin/exits/inventory"
+    ? Response.json({inventory: [{name: "wg0"}, {name: "tun0", occupied: true, occupied_by_id: 2, occupied_by_name: "tun-exit"}]})
+    : Response.json({}));
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExitInventory()", page.context);
+  const options = page.elements.get("exit-inventory").children;
+  assert.equal(options.length, 3, "placeholder + 2 interfaces");
+  assert.equal(options[0].textContent, "— выберите интерфейс —");
+  assert.ok(options[1].textContent.includes("wg0"));
+  assert.ok(options[2].textContent.includes("занят"));
+  assert.equal(options[2].disabled, true, "occupied interface must be disabled");
+});
+
+test("createExit posts the form payload and refreshes", async () => {
+  const requests = [];
+  const page = dashboard(async (url, options) => {
+    requests.push({url, method: options.method, body: options.body});
+    if (url === "/api/admin/exits/inventory") return Response.json({inventory: []});
+    return Response.json({exits: []});
+  });
+  runInContext('adminToken="token"', page.context);
+  page.elements.get("exit-name").value = "wg-home";
+  page.elements.get("exit-kind").value = "wireguard";
+  page.elements.get("exit-iface").value = "wg0";
+  page.elements.get("exit-weight").value = "100";
+  page.elements.get("exit-timeout").value = "180";
+  page.elements.get("exit-udp").checked = true;
+  await page.elements.get("exit-form").listeners.submit({preventDefault() {}});
+  const create = requests.find((r) => r.url === "/api/admin/exits" && r.method === "POST");
+  assert.ok(create, "POST /api/admin/exits not recorded");
+  const body = JSON.parse(create.body);
+  assert.equal(body.name, "wg-home");
+  assert.equal(body.kind, "wireguard");
+  assert.equal(body.host_iface, "wg0");
+  assert.equal(body.handshake_timeout_sec, 180);
+  assert.equal(body.udp_enabled, true);
+});
+
+test("toggleExit patches the enabled flag", async () => {
+  const requests = [];
+  const page = dashboard(async (url, options) => {
+    requests.push({url, method: options.method, body: options.body});
+    return Response.json({exits: [sampleExit]});
+  });
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExits()", page.context);
+  const meta = page.elements.get("admin-exits").children[0].children.at(-1);
+  const toggle = meta.children.find((item) => item.textContent === "Отключить");
+  assert.ok(toggle, "toggle button missing");
+  await toggle.listeners.click();
+  const patch = requests.find((r) => r.url === "/api/admin/exits/1" && r.method === "PATCH");
+  assert.ok(patch, "PATCH not recorded");
+  assert.deepEqual(JSON.parse(patch.body), {enabled: false});
+});
+
+test("deleteExit confirms before removing", async () => {
+  const requests = [];
+  let confirmed = false;
+  const page = dashboard(async (url, options) => {
+    requests.push({url, method: options.method});
+    return Response.json({exits: [sampleExit]});
+  });
+  page.context.confirm = () => { confirmed = true; return true; };
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExits()", page.context);
+  const meta = page.elements.get("admin-exits").children[0].children.at(-1);
+  const remove = meta.children.find((item) => item.textContent === "Удалить");
+  await remove.listeners.click();
+  assert.ok(confirmed, "delete must ask for confirmation");
+  assert.ok(requests.some((r) => r.url === "/api/admin/exits/1" && r.method === "DELETE"));
+});
+
+test("triggerExitProbe calls the probe endpoint", async () => {
+  const requests = [];
+  const page = dashboard(async (url, options) => {
+    requests.push({url, method: options.method});
+    return Response.json({exits: [sampleExit]});
+  });
+  runInContext('adminToken="token"', page.context);
+  await runInContext("loadExits()", page.context);
+  const meta = page.elements.get("admin-exits").children[0].children.at(-1);
+  const probe = meta.children.find((item) => item.textContent === "Проверить сейчас");
+  await probe.listeners.click();
+  assert.ok(requests.some((r) => r.url === "/api/admin/exits/1/probe" && r.method === "POST"));
+});
+
+test("editExit prefills the dialog and patches on submit", async () => {
+  const requests = [];
+  const page = dashboard(async (url, options) => {
+    requests.push({url, method: options.method, body: options.body});
+    return Response.json({exits: []});
+  });
+  runInContext('adminToken="token"', page.context);
+  await runInContext(`editExit(${JSON.stringify(sampleExit)})`, page.context);
+  assert.equal(page.elements.get("exit-dialog").open, true, "dialog must open");
+  assert.equal(page.elements.get("input-exit-name").value, "wg-home");
+  assert.equal(page.elements.get("input-exit-iface").value, "wg0");
+  assert.equal(page.elements.get("input-exit-enabled").checked, true);
+  page.elements.get("input-exit-name").value = "wg-renamed";
+  await page.elements.get("exit-edit-form").listeners.submit({preventDefault() {}});
+  const patch = requests.find((r) => r.url === "/api/admin/exits/1" && r.method === "PATCH");
+  assert.ok(patch, "PATCH not recorded");
+  const body = JSON.parse(patch.body);
+  assert.equal(body.name, "wg-renamed");
+  assert.equal(body.host_iface, "wg0");
+  assert.equal(body.enabled, true);
 });

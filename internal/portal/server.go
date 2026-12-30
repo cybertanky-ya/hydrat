@@ -48,6 +48,7 @@ type ServerConfig struct {
 	Routing             RoutingProvider
 	WireGuardEndpoint   string
 	UpdateSocket        string
+	Exits               ExitProvider
 }
 
 type RoutingState struct {
@@ -133,6 +134,7 @@ type Server struct {
 	clientChanges       chan<- struct{}
 	routing             RoutingProvider
 	wireguardEndpoint   string
+	exits               ExitProvider
 	mux                 *http.ServeMux
 }
 
@@ -154,6 +156,7 @@ func New(config ServerConfig) http.Handler {
 		sourceChanges: config.SourceChanges, clientChanges: config.ClientChanges,
 		routing:           config.Routing,
 		wireguardEndpoint: strings.TrimSpace(config.WireGuardEndpoint),
+		exits:             config.Exits,
 		mux:               http.NewServeMux(),
 	}
 	server.mux.HandleFunc("GET /{$}", server.dashboard)
@@ -200,6 +203,12 @@ func New(config ServerConfig) http.Handler {
 	server.mux.HandleFunc("GET /api/admin/routing", server.admin(server.getRouting))
 	server.mux.HandleFunc("PUT /api/admin/routing", server.admin(server.updateRouting))
 	server.mux.HandleFunc("POST /api/admin/routing/geo/update", server.admin(server.triggerGeoUpdate))
+	server.mux.HandleFunc("GET /api/admin/exits", server.admin(server.listExits))
+	server.mux.HandleFunc("POST /api/admin/exits", server.admin(server.createExit))
+	server.mux.HandleFunc("GET /api/admin/exits/inventory", server.admin(server.listExitInventory))
+	server.mux.HandleFunc("PATCH /api/admin/exits/{id}", server.admin(server.updateExit))
+	server.mux.HandleFunc("DELETE /api/admin/exits/{id}", server.admin(server.deleteExit))
+	server.mux.HandleFunc("POST /api/admin/exits/{id}/probe", server.admin(server.triggerExitProbe))
 	return update.Maintenance(config.UpdateSocket, server)
 }
 

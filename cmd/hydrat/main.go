@@ -1013,6 +1013,16 @@ func runController(ctx context.Context, cfg config.Config) error {
 		agent:         agent,
 		qualification: &qualification,
 	}
+	var exitManager portal.ExitProvider
+	if exitMonitor != nil && exitPlans != nil {
+		exitManager = &controllerExitManager{
+			store:    database,
+			monitor:  exitMonitor,
+			plans:    exitPlans,
+			agent:    agent,
+			exitsDir: cfg.Exits.Dir,
+		}
+	}
 	handler := portal.New(portal.ServerConfig{
 		I2P:   agent.I2PHandler(),
 		Store: database, Health: agent, AdminPassword: adminPassword, Refresher: refresher, Profiles: torProfiles,
@@ -1025,6 +1035,7 @@ func runController(ctx context.Context, cfg config.Config) error {
 		Routing:           routingManager,
 		WireGuardEndpoint: endpoint,
 		UpdateSocket:      os.Getenv("HYDRAT_UPDATE_SOCKET"),
+		Exits:             exitManager,
 	})
 	server := &http.Server{Addr: cfg.Portal.Bind, Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {

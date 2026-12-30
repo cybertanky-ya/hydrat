@@ -136,6 +136,34 @@ func (client *Client) Health(ctx context.Context) error {
 	return nil
 }
 
+// ExitLink reads the container-side veth state of the Hydrat exit link from
+// the agent health endpoint. A missing exit_link block (exits disabled) is
+// reported as a zero value with Exists=false, not an error.
+func (client *Client) ExitLink(ctx context.Context) (ExitLinkStatus, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://unix/v1/health", nil)
+	if err != nil {
+		return ExitLinkStatus{}, err
+	}
+	response, err := client.http.Do(request)
+	if err != nil {
+		return ExitLinkStatus{}, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusServiceUnavailable {
+		return ExitLinkStatus{}, fmt.Errorf("agent health returned HTTP %d", response.StatusCode)
+	}
+	var payload struct {
+		ExitLink *ExitLinkStatus `json:"exit_link"`
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, 1024*1024)).Decode(&payload); err != nil {
+		return ExitLinkStatus{}, err
+	}
+	if payload.ExitLink == nil {
+		return ExitLinkStatus{}, nil
+	}
+	return *payload.ExitLink, nil
+}
+
 func (client *Client) ProbeRuntimeHealth(ctx context.Context) (proberuntime.Snapshot, error) {
 	return client.probeRuntimeHealth(ctx, "probe_runtime")
 }
