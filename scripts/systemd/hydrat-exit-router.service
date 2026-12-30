@@ -10,9 +10,11 @@ Type=oneshot
 WorkingDirectory=/opt/hydrat-dev
 Environment=DATA_DIR=/opt/hydrat-dev/data
 ExecStart=/opt/hydrat-dev/scripts/hydrat-exit-router.sh
-# CAP_NET_ADMIN for ip/nft/sysctl, CAP_SYS_ADMIN/CAP_SYS_PTRACE for nsenter.
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_OVERRIDE
-AmbientCapabilities=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE
+# CAP_NET_ADMIN for ip/nft/sysctl, CAP_SYS_ADMIN/CAP_SYS_PTRACE for nsenter,
+# CAP_CHOWN to hand the exits directory to the controller uid, CAP_DAC_OVERRIDE
+# to keep writing status.json after that hand-over.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_OVERRIDE CAP_CHOWN
+AmbientCapabilities=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_OVERRIDE CAP_CHOWN
 NoNewPrivileges=yes
 StandardOutput=journal
 StandardError=journal
