@@ -357,7 +357,7 @@ table inet hydrat_exit {
 		# Exit traffic keeps its veth link-local source; the far end cannot
 		# route replies back to it, so masquerade to the exit interface
 		# address and let conntrack restore the original tuple.
-		meta mark 0x48590000/0xffff0000 masquerade
+		meta mark and 0xffff0000 == 0x48590000 masquerade
 	}
 }
 NFT
