@@ -80,6 +80,7 @@ type Prober struct {
 	portBase         int
 	localPassword    string
 	minVLESSScore    float64
+	exitLink         ExitLinkChecker
 	fullSlots        chan int
 	fastSlots        chan int
 	activeSlots      chan int
@@ -88,6 +89,9 @@ type Prober struct {
 	qoeSlots         chan int
 	torProbeLease    chan struct{}
 	torRetryInterval time.Duration
+	// coldHandshakeRetry bounds the single retry given to a failing first
+	// full probe of a newly enabled WireGuard/AmneziaWG interface exit.
+	coldHandshakeRetry time.Duration
 }
 
 // RequireLocalPassword configures an app-owned probe before serving requests.
@@ -98,6 +102,16 @@ func (prober *Prober) RequireLocalPassword(password string) {
 // SetMinVLESSScore configures qualification before the probe agent starts.
 func (prober *Prober) SetMinVLESSScore(score float64) {
 	prober.minVLESSScore = score
+}
+
+// SetExitLink installs the veth link checker used to fail interface-exit
+// probes closed while the exit link is missing or has no carrier.
+func (prober *Prober) SetExitLink(checker ExitLinkChecker) {
+	prober.exitLink = checker
+}
+
+func (prober *Prober) exitLinkReady() bool {
+	return prober.exitLink == nil || prober.exitLink.Ready()
 }
 
 func NewProber(
@@ -127,12 +141,13 @@ func NewProber(
 	return &Prober{
 		control: control, runtime: runtime, cleanupTimeout: cleanupTimeout,
 		measurer: measurer, liveness: liveness, qoe: qoeMeasurer, tor: tor, portBase: portBase,
-		fullSlots:        slotPool(fullSlotStart, fullSlotCount),
-		fastSlots:        slotPool(fastSlotStart, fastSlotCount),
-		activeSlots:      slotPool(activeSlotStart, activeSlotCount),
-		qoeSlots:         slotPool(qoeSlotStart, qoeSlotCount),
-		torProbeLease:    torProbeLease,
-		torRetryInterval: 250 * time.Millisecond,
+		fullSlots:          slotPool(fullSlotStart, fullSlotCount),
+		fastSlots:          slotPool(fastSlotStart, fastSlotCount),
+		activeSlots:        slotPool(activeSlotStart, activeSlotCount),
+		qoeSlots:           slotPool(qoeSlotStart, qoeSlotCount),
+		torProbeLease:      torProbeLease,
+		torRetryInterval:   250 * time.Millisecond,
+		coldHandshakeRetry: 500 * time.Millisecond,
 	}, nil
 }
 
@@ -166,8 +181,9 @@ func NewCriticalActiveProber(
 		control: control, runtime: runtime, cleanupTimeout: cleanupTimeout,
 		liveness: liveness, qoe: availabilityQoE, tor: tor, portBase: portBase,
 		activeSlots: slotPool(0, workers), activeOnly: true,
-		activeRoutes:     newCriticalActiveRouteCache(workers),
-		torRetryInterval: 250 * time.Millisecond,
+		activeRoutes:       newCriticalActiveRouteCache(workers),
+		torRetryInterval:   250 * time.Millisecond,
+		coldHandshakeRetry: 500 * time.Millisecond,
 	}, nil
 }
 
@@ -184,6 +200,25 @@ func (prober *Prober) Probe(ctx context.Context, mode agentapi.ProbeMode, reques
 	if request.Kind == sources.KindTorBridge {
 		return prober.probeTor(ctx, mode, request)
 	}
+	if request.Kind == sources.KindInterface {
+		// Fail closed: a missing veth or lost carrier is an infrastructure
+		// condition, never candidate hard-failure evidence.
+		if !prober.exitLinkReady() {
+			return infrastructureProbeFailure(request.CandidateID, "veth_unavailable"), nil
+		}
+		if prober.activeOnly {
+			return prober.probeCriticalActiveVLESS(ctx, request)
+		}
+		slots := prober.slots(mode)
+		var slot int
+		select {
+		case slot = <-slots:
+			defer func() { slots <- slot }()
+		case <-ctx.Done():
+			return agentapi.ProbeResponse{}, ctx.Err()
+		}
+		return prober.probeIface(ctx, slot, mode, request)
+	}
 	if prober.activeOnly {
 		return prober.probeCriticalActiveVLESS(ctx, request)
 	}
@@ -198,11 +233,20 @@ func (prober *Prober) Probe(ctx context.Context, mode agentapi.ProbeMode, reques
 	return prober.probeVLESS(ctx, slot, mode, request)
 }
 
+func (prober *Prober) criticalActiveOutbound(
+	request agentapi.ProbeRequest,
+) (map[string]any, error) {
+	if request.Kind == sources.KindInterface {
+		return xrayconfig.InterfaceExitOutbound(request.ExitID, "probe-outbound-0")
+	}
+	return xrayconfig.VLESSOutbound(request.Payload, "probe-outbound-0")
+}
+
 func (prober *Prober) probeCriticalActiveVLESS(
 	ctx context.Context,
 	request agentapi.ProbeRequest,
 ) (agentapi.ProbeResponse, error) {
-	outbound, err := xrayconfig.VLESSOutbound(request.Payload, "probe-outbound-0")
+	outbound, err := prober.criticalActiveOutbound(request)
 	if err != nil {
 		return candidateProbeFailure(request.CandidateID, "invalid_candidate"), nil
 	}
@@ -384,6 +428,136 @@ func vlessFlow(payload string) string {
 		return ""
 	}
 	return link.Query().Get("flow")
+}
+
+// probeIface measures a host-managed interface exit through a probe Xray slot
+// configured with a fwmark-routed freedom outbound. The veth gate was already
+// checked by Probe; measureIface never panics on link problems.
+func (prober *Prober) probeIface(
+	ctx context.Context,
+	slot int,
+	mode agentapi.ProbeMode,
+	request agentapi.ProbeRequest,
+) (response agentapi.ProbeResponse, probeErr error) {
+	control := probexray.NewRange(prober.control, slot, 1)
+	lease, err := prober.runtime.Acquire(ctx)
+	if err != nil {
+		return agentapi.ProbeResponse{}, &agentapi.ProbeError{Code: "probe_runtime_interrupted", Phase: "runtime", Cause: err}
+	}
+	defer func() {
+		panicValue := recover()
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			prober.cleanupTimeout,
+		)
+		defer cancel()
+		clearErr := control.ClearEpoch(cleanupCtx, lease.Epoch)
+		prober.runtime.Release(lease, clearErr)
+		if panicValue != nil {
+			panic(panicValue)
+		}
+		if clearErr != nil {
+			response = agentapi.ProbeResponse{}
+			probeErr = &agentapi.ProbeError{Code: "probe_cleanup_failed", Phase: "cleanup", Cause: clearErr}
+		}
+	}()
+	response, probeErr = prober.measureIface(lease.Context, lease.Epoch, control, slot, mode, request)
+	if ctx.Err() == nil && lease.Context.Err() != nil {
+		return agentapi.ProbeResponse{}, &agentapi.ProbeError{Code: "probe_runtime_interrupted", Phase: "runtime", Cause: lease.Context.Err()}
+	}
+	return response, probeErr
+}
+
+func (prober *Prober) measureIface(
+	ctx context.Context,
+	epoch uint64,
+	control *probexray.Range,
+	slot int,
+	mode agentapi.ProbeMode,
+	request agentapi.ProbeRequest,
+) (agentapi.ProbeResponse, error) {
+	outbound, err := xrayconfig.InterfaceExitOutbound(request.ExitID, fmt.Sprintf("probe-outbound-%d", slot))
+	if err != nil {
+		return candidateProbeFailure(request.CandidateID, "invalid_candidate"), nil
+	}
+	encoded, err := json.Marshal(outbound)
+	if err != nil {
+		return candidateProbeFailure(request.CandidateID, "invalid_candidate"), nil
+	}
+	if err := control.ConfigureEpoch(
+		ctx,
+		epoch,
+		[]probexray.SlotCandidate{{Slot: 0, Config: encoded}},
+	); err != nil {
+		return agentapi.ProbeResponse{}, &agentapi.ProbeError{Code: "probe_setup_failed", Phase: "configure", Cause: err}
+	}
+	address := fmt.Sprintf("127.0.0.1:%d", prober.portBase+slot)
+	ctx = socks5.WithLocalPassword(ctx, prober.localPassword)
+	if mode == agentapi.ProbeModeQoE {
+		if prober.qoe == nil {
+			return agentapi.ProbeResponse{}, errors.New("QoE measurer is unavailable")
+		}
+		observation := prober.qoe.Measure(ctx, request.CandidateID, address)
+		return qoeProbeResponse(request.CandidateID, observation), nil
+	}
+	if mode == agentapi.ProbeModeFull {
+		measurer := prober.measurer
+		var stages agentapi.ProbeDiagnostics
+		measurer.StageDone = stages.RecordStage
+		metrics, err := measurer.MeasureInterface(ctx, address)
+		if contextErr := ctx.Err(); contextErr != nil {
+			return agentapi.ProbeResponse{Diagnostics: &stages}, contextErr
+		}
+		if err != nil && request.ColdHandshake {
+			// One automatic retry for a newly enabled WG/AWG exit whose
+			// handshake may still be warming up.
+			if pauseErr := prober.coldHandshakePause(ctx); pauseErr != nil {
+				return agentapi.ProbeResponse{Diagnostics: &stages}, pauseErr
+			}
+			metrics, err = measurer.MeasureInterface(ctx, address)
+			if contextErr := ctx.Err(); contextErr != nil {
+				return agentapi.ProbeResponse{Diagnostics: &stages}, contextErr
+			}
+		}
+		if err != nil {
+			return agentapi.ProbeResponse{Diagnostics: &stages}, err
+		}
+		response := prober.fullProbeResponse(request.CandidateID, metrics, health.ProtocolInterface)
+		if !response.Success {
+			response.Diagnostics = &stages
+		}
+		return response, nil
+	}
+	availability := prober.startAvailabilityCheck(ctx, request.CandidateID, address)
+	observation := prober.liveness.Observe(ctx, address)
+	availabilityObservation := awaitAvailabilityCheck(availability)
+	if err := ctx.Err(); err != nil {
+		return agentapi.ProbeResponse{}, err
+	}
+	response := agentapi.ProbeResponse{
+		CandidateID: request.CandidateID, Success: observation.PrimaryOK || observation.ConfirmationOK,
+		Observation: observation, QoE: availabilityObservation,
+	}
+	if !response.Success {
+		response.FailureClass = agentapi.FailureCandidate
+		response.ErrorCode = "liveness_failed"
+	}
+	return response, nil
+}
+
+func (prober *Prober) coldHandshakePause(ctx context.Context) error {
+	delay := prober.coldHandshakeRetry
+	if delay <= 0 {
+		delay = 500 * time.Millisecond
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
 
 func (prober *Prober) probeTor(ctx context.Context, mode agentapi.ProbeMode, request agentapi.ProbeRequest) (agentapi.ProbeResponse, error) {

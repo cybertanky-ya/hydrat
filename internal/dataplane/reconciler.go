@@ -29,6 +29,9 @@ const (
 	ProtocolTor   Protocol = "tor"
 	ProtocolDNS   Protocol = "dns"
 	ProtocolI2P   Protocol = "i2p"
+	// ProtocolInterface is a host-managed egress interface exit rendered as a
+	// fwmark-routed freedom outbound. It serves both TCP and UDP routes.
+	ProtocolInterface Protocol = "iface"
 )
 
 var ErrRuntimeRecovering = errors.New("dataplane runtime is recovering")
@@ -470,7 +473,8 @@ func (plan DesiredPlan) Validate() error {
 	dnsProxies := make(map[string]string)
 	for _, outbound := range plan.Outbounds {
 		if outbound.ID == "" || (outbound.Protocol != ProtocolVLESS &&
-			outbound.Protocol != ProtocolTor && outbound.Protocol != ProtocolDNS && outbound.Protocol != ProtocolI2P) {
+			outbound.Protocol != ProtocolTor && outbound.Protocol != ProtocolDNS &&
+			outbound.Protocol != ProtocolI2P && outbound.Protocol != ProtocolInterface) {
 			return fmt.Errorf("invalid outbound %q", outbound.ID)
 		}
 		if _, exists := outbounds[outbound.ID]; exists {
@@ -493,7 +497,7 @@ func (plan DesiredPlan) Validate() error {
 		if !exists {
 			return fmt.Errorf("invalid DNS outbound %q: unknown proxy", outbound.ID)
 		}
-		if target.Protocol != ProtocolVLESS && target.Protocol != ProtocolTor {
+		if !tcpCapable(target.Protocol) {
 			return fmt.Errorf("invalid DNS outbound %q: proxy is not TCP capable", outbound.ID)
 		}
 		dnsProxies[outbound.ID] = proxy
@@ -567,7 +571,7 @@ func (plan DesiredPlan) Validate() error {
 			if !exists {
 				return fmt.Errorf("client %s references unknown TCP outbound", route.ClientID)
 			}
-			if tcp.Protocol != ProtocolVLESS && tcp.Protocol != ProtocolTor {
+			if !tcpCapable(tcp.Protocol) {
 				return fmt.Errorf("client %s has invalid TCP outbound", route.ClientID)
 			}
 		}
@@ -576,8 +580,8 @@ func (plan DesiredPlan) Validate() error {
 			if !exists {
 				return fmt.Errorf("client %s references unknown UDP outbound", route.ClientID)
 			}
-			if udp.Protocol != ProtocolVLESS {
-				return fmt.Errorf("client %s UDP outbound must be VLESS", route.ClientID)
+			if !udpCapable(udp.Protocol) {
+				return fmt.Errorf("client %s UDP outbound must be TCP-UDP qualified", route.ClientID)
 			}
 		}
 		if route.DNSOutbound != "" {
@@ -603,7 +607,7 @@ func (plan DesiredPlan) Validate() error {
 			if !exists {
 				return fmt.Errorf("client %s references unknown TCP reserve", route.ClientID)
 			}
-			if reserve.Protocol != ProtocolVLESS && reserve.Protocol != ProtocolTor {
+			if !tcpCapable(reserve.Protocol) {
 				return fmt.Errorf("client %s has invalid TCP reserve", route.ClientID)
 			}
 		}
@@ -618,12 +622,23 @@ func (plan DesiredPlan) Validate() error {
 			if !exists {
 				return fmt.Errorf("client %s references unknown UDP reserve", route.ClientID)
 			}
-			if reserve.Protocol != ProtocolVLESS {
-				return fmt.Errorf("client %s UDP reserve must be VLESS", route.ClientID)
+			if !udpCapable(reserve.Protocol) {
+				return fmt.Errorf("client %s UDP reserve must be TCP-UDP qualified", route.ClientID)
 			}
 		}
 	}
 	return nil
+}
+
+// tcpCapable reports whether an outbound protocol can carry client TCP routes.
+func tcpCapable(protocol Protocol) bool {
+	return protocol == ProtocolVLESS || protocol == ProtocolTor || protocol == ProtocolInterface
+}
+
+// udpCapable reports whether an outbound protocol can carry client UDP routes.
+// Interface exits join the UDP pool only after successful UDP qualification.
+func udpCapable(protocol Protocol) bool {
+	return protocol == ProtocolVLESS || protocol == ProtocolInterface
 }
 
 func validateDNSOutboundConfig(encoded json.RawMessage) (string, error) {
@@ -770,7 +785,7 @@ func BuildDNSOutbound(clientID string, target Outbound, resolver string) (Outbou
 	if target.ID == "" {
 		return Outbound{}, errors.New("target outbound ID is required")
 	}
-	if target.Protocol != ProtocolVLESS && target.Protocol != ProtocolTor {
+	if !tcpCapable(target.Protocol) {
 		return Outbound{}, errors.New("DNS target must be TCP capable")
 	}
 	if err := ValidatePublicDNSResolver(resolver); err != nil {

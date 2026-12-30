@@ -27,7 +27,6 @@ type ExclusionRecord struct {
 	Until       time.Time `json:"until"`
 }
 
-
 func (store *Store) AppendEvent(ctx context.Context, event Event) error {
 	_, err := store.db.ExecContext(ctx, `
         INSERT INTO events(kind, client_id, candidate_id, message, created_at) VALUES (?, ?, ?, ?, ?)

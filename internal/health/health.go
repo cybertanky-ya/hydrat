@@ -9,6 +9,9 @@ type Protocol string
 const (
 	ProtocolVLESS Protocol = "vless"
 	ProtocolTor   Protocol = "tor"
+	// ProtocolInterface is a host-managed interface exit. It passes the same
+	// mandatory gates as VLESS and may qualify for the UDP pool.
+	ProtocolInterface Protocol = "iface"
 )
 
 type Metrics struct {
@@ -47,8 +50,10 @@ func EvaluateWithMinVLESSScore(metrics Metrics, protocol Protocol, minScore floa
 	load := 1 - clamp(metrics.ActiveLoad)
 	score := 50*stability + 25*latency + 15*throughput + 10*load
 	gates := metrics.WebFailureCode() == "" && metrics.TelegramMTProto
-	tcp := gates && (protocol == ProtocolTor || score >= minScore)
-	udp := tcp && protocol == ProtocolVLESS && metrics.UDP
+	// minScore is a VLESS subscription quality gate; operator-managed interface
+	// exits and Tor bridges are qualified by the mandatory gates alone.
+	tcp := gates && (protocol == ProtocolTor || protocol == ProtocolInterface || score >= minScore)
+	udp := tcp && (protocol == ProtocolVLESS || protocol == ProtocolInterface) && metrics.UDP
 	return Evaluation{Score: score, TCPQualified: tcp, UDPQualified: udp}
 }
 

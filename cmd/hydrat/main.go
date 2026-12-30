@@ -502,6 +502,14 @@ func runAgent(ctx context.Context, cfg config.Config) error {
 			if err != nil {
 				return err
 			}
+			// The exit link veth lives in this network namespace only; probes
+			// through interface exits fail closed while it is down.
+			var exitLink *gateway.ExitLinkMonitor
+			if cfg.Exits.Enabled {
+				exitLink = gateway.NewExitLinkMonitor(cfg.Exits.VethContainer)
+				prober.SetExitLink(exitLink)
+				criticalActiveProber.SetExitLink(exitLink)
+			}
 			wgManager := wireguard.Manager{Config: wireguard.ManagerConfig{
 				Interface: cfg.WireGuard.Interface, Endpoint: cfg.WireGuard.Endpoint, DNS: cfg.WireGuard.DNS, MTU: cfg.WireGuard.MTU,
 			}}
@@ -535,7 +543,7 @@ func runAgent(ctx context.Context, cfg config.Config) error {
 					log.Printf("portal proxy stopped: %v", err)
 				}
 			}()
-			handler := agentapi.NewServer(reconciler, 4*1024*1024,
+			serverOptions := []agentapi.Option{
 				agentapi.WithActivityProvider(collector), agentapi.WithPeerManager(wgManager), agentapi.WithProfileManager(torProfileManager),
 				agentapi.WithProbeRuntime(probeRuntime),
 				agentapi.WithActiveProbeRuntime(activeRuntime),
@@ -557,7 +565,12 @@ func runAgent(ctx context.Context, cfg config.Config) error {
 					return tcpReadiness(
 						cfg.Xray.ProbeAPIAddress, cfg.Xray.ActiveAPIAddress,
 					)(ctx)
-				}))
+				}),
+			}
+			if exitLink != nil {
+				serverOptions = append(serverOptions, agentapi.WithExitLink(exitLink))
+			}
+			handler := agentapi.NewServer(reconciler, 4*1024*1024, serverOptions...)
 			listener, err := listenUnix(cfg.Paths.AgentSock)
 			if err != nil {
 				return err
@@ -887,8 +900,7 @@ func runController(ctx context.Context, cfg config.Config) error {
 		}
 		cfg.Routing.DisallowRUEgress = stored.DisallowRUEgress
 	}
-	engine := controller.NewEngine(
-		database, agent, torProfiles, placement, key,
+	engineOptions := []controller.EngineOption{
 		controller.WithRouting(cfg.Routing.DirectSuffixes, cfg.Routing.DirectDomains),
 		controller.WithDisallowRUEgress(cfg.Routing.DisallowRUEgress),
 		controller.WithQoEEnabled(cfg.QoE.Enabled),
@@ -900,6 +912,29 @@ func runController(ctx context.Context, cfg config.Config) error {
 		controller.WithActiveProofFreshness(cfg.ActiveProofFreshness()),
 		controller.WithActiveFailureFreshness(cfg.ActiveFailureFreshness()),
 		controller.WithActiveCriticalRouteLimit(cfg.Probes.ActiveRouteLimit),
+	}
+	var exitMonitor *controller.ExitMonitor
+	var exitPlans *controller.ExitPlanWriter
+	if cfg.Exits.Enabled {
+		exitPlans = &controller.ExitPlanWriter{
+			Dir:       cfg.Exits.Dir,
+			ListExits: database.ListExits,
+		}
+		if written, err := exitPlans.Sync(ctx); err != nil {
+			log.Printf("exit plan sync: %v", err)
+		} else if written {
+			log.Printf("exit plan published to %s", cfg.Exits.Dir)
+		}
+		exitMonitor = &controller.ExitMonitor{
+			Dir:            cfg.Exits.Dir,
+			StaleThreshold: cfg.Exits.StatusStaleThreshold,
+			ListExits:      database.ListExits,
+			ProbeFull:      agent.ProbeFull,
+		}
+		engineOptions = append(engineOptions, controller.WithExitRoutes(exitMonitor))
+	}
+	engine := controller.NewEngine(
+		database, agent, torProfiles, placement, key, engineOptions...,
 	)
 	provisioner, err := controller.NewProvisioner(database, agent, cfg.WireGuard.Network)
 	if err != nil {
@@ -928,6 +963,35 @@ func runController(ctx context.Context, cfg config.Config) error {
 		Promotions:             promotionTrigger,
 	}
 	hardFailureTrigger := controller.NewHardFailureMailbox()
+	if exitMonitor != nil {
+		exitMonitor.HardFailures = hardFailureTrigger
+	}
+	if exitPlans != nil {
+		go func() {
+			ticker := time.NewTicker(30 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					syncCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					if _, err := exitPlans.Sync(syncCtx); err != nil &&
+						!errors.Is(err, context.Canceled) {
+						log.Printf("exit plan sync: %v", err)
+					}
+					cancel()
+				}
+			}
+		}()
+	}
+	if exitMonitor != nil {
+		go func() {
+			if err := exitMonitor.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				log.Printf("exit monitor stopped: %v", err)
+			}
+		}()
+	}
 	manualTrigger := make(chan struct{}, 1)
 	clientLifecycleTrigger := make(chan struct{}, 1)
 	sourceTrigger := make(chan struct{}, 1)
@@ -1125,6 +1189,7 @@ func controllerSchedulerPolicy(cfg config.Config) scheduler.Policy {
 	policy.MinimumImprovement = cfg.Scheduler.ImproveRatio
 	policy.MaxPlannedMoves = cfg.Scheduler.MaxMoves
 	policy.QoEAlternativeSpeedup = cfg.QoE.AlternativeSpeedup
+	policy.RoutingPrefer = cfg.Routing.Prefer
 	return policy
 }
 

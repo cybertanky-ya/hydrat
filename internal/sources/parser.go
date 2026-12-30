@@ -22,6 +22,10 @@ const (
 	KindTorSubscription    Kind = "tor_subscription"
 	KindRemoteAuto         Kind = "remote_auto"
 	KindPublicSubscription Kind = "public_subscription"
+	// KindInterface marks a host-managed egress interface exit (exits table,
+	// routed by fwmark through the veth pair). It never comes from a source
+	// subscription; candidates are synthesised by the controller exit monitor.
+	KindInterface Kind = "iface"
 )
 
 var supportedTorTransports = map[string]bool{

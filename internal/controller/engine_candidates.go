@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/only-hydrat/hydrat/internal/qoe"
@@ -119,6 +120,30 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 			}
 		}
 	}
+	// Interface exits live in the exits table, not in the candidates inventory.
+	// Synthesise their evidence rows from the exit monitor so placement, plan
+	// rendering and active-target logic treat them like first-class candidates.
+	if engine.exitRoutes != nil {
+		for _, route := range engine.exitRoutes.ExitRoutes() {
+			candidateID := ExitCandidateID(route.ID)
+			result.rowsByID[candidateID] = store.Candidate{
+				ID: candidateID, Kind: sources.KindInterface,
+				Label: route.Name, RouteKey: candidateID,
+				FailureDomain: route.FailureDomain, Enabled: true,
+				Lifecycle: store.CandidateLifecycleActive,
+			}
+			result.payloadByCandidate[candidateID] = strconv.Itoa(route.ID)
+			result.evidenceByCandidate[candidateID] = ""
+			result.healthByID[candidateID] = store.CandidateHealth{
+				CandidateID: candidateID, Score: route.Score,
+				TCPQualified: route.Qualified, UDPQualified: route.UDPQualified,
+				Available: route.Qualified, LatencyMS: route.LatencyMS,
+				ThroughputMbps: route.ThroughputMbps, UpdatedAt: route.UpdatedAt,
+				ActiveSuccess: route.Qualified, ActiveCurrent: route.Qualified,
+				ActiveObservedAt: route.UpdatedAt,
+			}
+		}
+	}
 	for _, health := range result.healthByID {
 		candidate, exists := result.rowsByID[health.CandidateID]
 		if !exists {
@@ -141,6 +166,8 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 			if exists {
 				profileID = fmt.Sprintf("tor-profile-%d", profile.Slot)
 			}
+		} else if candidate.Kind == sources.KindInterface {
+			protocol = scheduler.ProtocolInterface
 		}
 		qoeState := qoeByID[candidate.ID]
 		qoeFresh := !qoeState.LastValidAt.IsZero() &&
@@ -153,6 +180,12 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 			probe.Status == store.CandidateQualified &&
 			probe.InWorkingPool && !probe.Stale && !probe.Draining &&
 			candidate.Lifecycle == store.CandidateLifecycleActive
+		if candidate.Kind == sources.KindInterface {
+			// Interface exits are qualified by the exit monitor; they do not
+			// carry subscription probe state.
+			reserveEligible = health.Available && !retiring &&
+				candidate.Lifecycle == store.CandidateLifecycleActive
+		}
 		belowMobileScore := engine.mobileReserves > 0 && protocol == scheduler.ProtocolVLESS &&
 			health.Score < engine.mobileMinVLESSScore
 		if belowMobileScore || engine.disallowRUEgress && sources.IsRussianEgress(candidate.Label, result.payloadByCandidate[candidate.ID]) {
@@ -178,7 +211,10 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 			QoEQuality:    qoeState.Quality(),
 			QoEFresh:      qoeFresh && qoeAfterFailure,
 			QoEReason:     qoeState.LastReason,
-			QoETracked:    engine.qoeEnabled,
+			// Interface exits have no QoE window; their quality comes from
+			// full-probe metrics. Marking them tracked would demote them out
+			// of the stable-QoE pool.
+			QoETracked: engine.qoeEnabled && candidate.Kind != sources.KindInterface,
 			QoEPromotionReady: qoeAfterFailure && promotionQoEReady(
 				now, qoeState,
 				engine.qoePromotionWindow,
@@ -190,7 +226,10 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 		}
 		placementEligible := false
 		if health.Available && (!engine.disallowRUEgress || !sources.IsRussianEgress(candidate.Label, result.payloadByCandidate[candidate.ID])) {
-			if len(probeByID) == 0 {
+			if candidate.Kind == sources.KindInterface {
+				// The exit monitor is the qualification authority for exits.
+				placementEligible = true
+			} else if len(probeByID) == 0 {
 				// Preserve compatibility for stores created before probe-state
 				// tracking existed. Once any probe state exists, health alone is
 				// not sufficient evidence for a new placement.
@@ -211,6 +250,13 @@ func (engine *Engine) routeCandidateSnapshot(ctx context.Context, now time.Time,
 }
 
 func snapshotDecisionTime(at, started time.Time) time.Time { return at.Add(time.Since(started)) }
+
+// isExitCandidate reports whether a candidate ID refers to a synthesised
+// host-managed interface exit rather than an inventory row.
+func isExitCandidate(rows map[string]store.Candidate, candidateID string) bool {
+	candidate, exists := rows[candidateID]
+	return exists && candidate.Kind == sources.KindInterface
+}
 
 func (engine *Engine) ActiveTargets(
 	ctx context.Context,
@@ -351,6 +397,12 @@ func (engine *Engine) ordinaryActiveTargets(
 	addTarget := func(candidateID string, role ActiveTargetRole, promote bool) {
 		candidate, exists := snapshot.rowsByID[candidateID]
 		if !exists {
+			return
+		}
+		if candidate.Kind == sources.KindInterface {
+			// Interface-exit liveness is owned by the exit monitor (status.json
+			// polling and full probes); subscription active observations do not
+			// apply and cannot be reserved in the candidates inventory.
 			return
 		}
 		target := targets[candidateID]
@@ -541,6 +593,9 @@ func (engine *Engine) bootstrapActiveTargets(
 		candidate, exists := snapshot.rowsByID[candidateID]
 		if !exists {
 			return nil, store.ErrCandidateInventoryChanged
+		}
+		if candidate.Kind == sources.KindInterface {
+			continue
 		}
 		result = append(result, ActiveTarget{
 			Candidate: candidate, Role: ActiveTargetCritical,

@@ -133,7 +133,7 @@ func (scheduler *Scheduler) SelectEmergency(
 		}
 		qualified := candidate.TCPQualified
 		if network == "udp" {
-			qualified = candidate.Protocol == ProtocolVLESS && candidate.UDPQualified
+			qualified = udpCapable(candidate)
 		}
 		if qualified {
 			eligible = append(eligible, candidate)
@@ -295,7 +295,7 @@ func (scheduler *Scheduler) eligibleReserveCandidatesContext(
 			qualified = qualified && candidate.Warm
 		}
 		if network == "udp" {
-			qualified = candidate.Protocol == ProtocolVLESS && candidate.UDPQualified
+			qualified = udpCapable(candidate)
 		}
 		if !qualified {
 			continue
@@ -308,9 +308,11 @@ func (scheduler *Scheduler) eligibleReserveCandidatesContext(
 		return eligible, nil
 	}
 	primaryDomain := candidateDomain(primary)
-	preferDifferentVLESS := network == "tcp" && primary.Protocol == ProtocolVLESS
+	// TCP reserves prefer a distinct failure domain within the primary's own
+	// protocol (VLESS or interface exits); Tor primaries keep the mixed pool.
+	preferSameProtocol := network == "tcp" && primary.Protocol != ProtocolTor
 	hasDifferentDomain := false
-	hasDifferentVLESS := false
+	hasDifferentProtocol := false
 	for _, candidate := range eligible {
 		if err := scheduler.checkContext(ctx); err != nil {
 			return nil, err
@@ -319,8 +321,8 @@ func (scheduler *Scheduler) eligibleReserveCandidatesContext(
 			continue
 		}
 		hasDifferentDomain = true
-		if candidate.Protocol == ProtocolVLESS {
-			hasDifferentVLESS = true
+		if candidate.Protocol == primary.Protocol {
+			hasDifferentProtocol = true
 		}
 	}
 	if hasDifferentDomain {
@@ -332,8 +334,8 @@ func (scheduler *Scheduler) eligibleReserveCandidatesContext(
 			if candidateDomain(candidate) == primaryDomain {
 				continue
 			}
-			if preferDifferentVLESS && hasDifferentVLESS &&
-				candidate.Protocol != ProtocolVLESS {
+			if preferSameProtocol && hasDifferentProtocol &&
+				candidate.Protocol != primary.Protocol {
 				continue
 			}
 			preferred = append(preferred, candidate)
@@ -455,22 +457,25 @@ func preferStableQoE(candidates []Candidate) []Candidate {
 	return candidates
 }
 
-func preferProtocolVLESS(candidates []Candidate) []Candidate {
-	hasVLESS := false
+// preferProtocol keeps only candidates of the given protocol when at least
+// one exists; otherwise the input is returned unchanged so a sole non-preferred
+// route is never rejected.
+func preferProtocol(candidates []Candidate, protocol Protocol) []Candidate {
+	hasProtocol := false
 	for _, candidate := range candidates {
-		if candidate.Protocol == ProtocolVLESS {
-			hasVLESS = true
+		if candidate.Protocol == protocol {
+			hasProtocol = true
 			break
 		}
 	}
-	if !hasVLESS {
+	if !hasProtocol {
 		return candidates
 	}
-	vless := make([]Candidate, 0, len(candidates))
+	preferred := make([]Candidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if candidate.Protocol == ProtocolVLESS {
-			vless = append(vless, candidate)
+		if candidate.Protocol == protocol {
+			preferred = append(preferred, candidate)
 		}
 	}
-	return vless
+	return preferred
 }

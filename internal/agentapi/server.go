@@ -28,6 +28,7 @@ type Server struct {
 	geo                       GeoManager
 	probeRuntime              probeRuntimeHealth
 	activeProbeRuntime        probeRuntimeHealth
+	exitLink                  ExitLinkProvider
 	readiness                 func(context.Context) error
 	probeRunner               ProbeRunner
 	criticalActiveProbeRunner ProbeRunner
@@ -76,6 +77,19 @@ type probeRuntimeHealth interface {
 	Snapshot() proberuntime.Snapshot
 }
 
+// ExitLinkStatus describes the container-side veth of the Hydrat exit link.
+// Probes through interface exits fail closed while the link is unusable.
+type ExitLinkStatus struct {
+	Interface string `json:"interface"`
+	Exists    bool   `json:"exists"`
+	Up        bool   `json:"up"`
+	Carrier   int    `json:"carrier"`
+}
+
+type ExitLinkProvider interface {
+	ExitLink() ExitLinkStatus
+}
+
 type Option func(*Server)
 
 func WithActivityProvider(provider ActivityProvider) Option {
@@ -100,6 +114,10 @@ func WithActiveProbeRuntime(runtime probeRuntimeHealth) Option {
 
 func WithReadiness(check func(context.Context) error) Option {
 	return func(server *Server) { server.readiness = check }
+}
+
+func WithExitLink(provider ExitLinkProvider) Option {
+	return func(server *Server) { server.exitLink = provider }
 }
 
 func WithGeoManager(manager GeoManager) Option {
@@ -399,9 +417,14 @@ func (server *Server) health(response http.ResponseWriter, request *http.Request
 		APIVersion         string                 `json:"api_version"`
 		ProbeRuntime       *proberuntime.Snapshot `json:"probe_runtime,omitempty"`
 		ActiveProbeRuntime *proberuntime.Snapshot `json:"active_probe_runtime,omitempty"`
+		ExitLink           *ExitLinkStatus        `json:"exit_link,omitempty"`
 	}{
 		Status:     "ok",
 		APIVersion: "v1",
+	}
+	if server.exitLink != nil {
+		status := server.exitLink.ExitLink()
+		payload.ExitLink = &status
 	}
 	if server.probeRuntime != nil {
 		snapshot := server.probeRuntime.Snapshot()

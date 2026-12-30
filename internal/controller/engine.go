@@ -53,6 +53,12 @@ func WithLocalDevice() EngineOption {
 	return func(engine *Engine) { engine.localDevice = true }
 }
 
+// WithExitRoutes enables interface-exit candidates in placement. The provider
+// is typically an ExitMonitor feeding observed host-link health.
+func WithExitRoutes(provider ExitRouteProvider) EngineOption {
+	return func(engine *Engine) { engine.exitRoutes = provider }
+}
+
 func WithQoEEnabled(enabled bool) EngineOption {
 	return func(engine *Engine) {
 		engine.qoeEnabled = enabled
@@ -178,6 +184,7 @@ func (err *ActiveCriticalRouteLimitError) Unwrap() error {
 }
 
 type Engine struct {
+	exitRoutes          ExitRouteProvider
 	clientReservations  bool
 	localDevice         bool
 	localPlanInstalled  bool
@@ -686,6 +693,11 @@ func (engine *Engine) cycleOnce(
 			if !exists {
 				return store.ErrCandidateInventoryChanged
 			}
+			if candidate.Kind == sources.KindInterface {
+				// Interface exits are validated by the exit monitor against
+				// status.json, not by the candidates inventory evidence check.
+				continue
+			}
 			selectedExpectations[candidateID] = store.CandidatePlanExpectation{
 				Candidate:      candidate,
 				AllowDraining:  referencedCandidateIDs[candidateID],
@@ -779,16 +791,22 @@ func (engine *Engine) cycleOnce(
 			}
 			route.UDPReserveOutbound = reserveID
 		}
-		if reserves.TCP != "" || reserves.UDP != "" {
-			mapping := store.RouteReserveMapping{ClientID: clientID}
-			if reserves.TCP != "" {
-				mapping.TCPPrimaryCandidateID = assignment.TCP
-				mapping.TCPReserveCandidateID = reserves.TCP
-			}
-			if reserves.UDP != "" {
-				mapping.UDPPrimaryCandidateID = assignment.UDP
-				mapping.UDPReserveCandidateID = reserves.UDP
-			}
+		// Reserve mappings persisting interface-exit reserves would reference
+		// candidates absent from the inventory; persist only inventory-backed
+		// pairs and let the next cycle reselect exit reserves.
+		mapping := store.RouteReserveMapping{ClientID: clientID}
+		hasMapping := false
+		if reserves.TCP != "" && !isExitCandidate(rowByID, reserves.TCP) {
+			mapping.TCPPrimaryCandidateID = assignment.TCP
+			mapping.TCPReserveCandidateID = reserves.TCP
+			hasMapping = true
+		}
+		if reserves.UDP != "" && !isExitCandidate(rowByID, reserves.UDP) {
+			mapping.UDPPrimaryCandidateID = assignment.UDP
+			mapping.UDPReserveCandidateID = reserves.UDP
+			hasMapping = true
+		}
+		if hasMapping {
 			reserveMappings = append(reserveMappings, mapping)
 		}
 		engine.attachOnion(&route, client, previousOnion[clientID], candidateSnapshot.onionCandidates, profileByCandidate, outbounds, candidateSnapshot.onionQoE, now)

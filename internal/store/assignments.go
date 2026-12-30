@@ -31,7 +31,6 @@ const (
 	RouteTransportUDP RouteTransport = "udp"
 )
 
-
 func (store *Store) AppliedReserveForFailure(
 	ctx context.Context,
 	clientID string,
@@ -138,7 +137,6 @@ func (store *Store) ListAppliedReserveMappings(
 	return generation, mappings, nil
 }
 
-
 func (store *Store) SetAssignment(ctx context.Context, assignment AssignmentRecord) error {
 	return setAssignmentTx(ctx, store.db, assignment)
 }
@@ -181,4 +179,3 @@ func (store *Store) ListAssignments(ctx context.Context) ([]AssignmentRecord, er
 	}
 	return result, rows.Err()
 }
-

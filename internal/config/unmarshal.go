@@ -436,9 +436,9 @@ func (g *GateEndpointsConfig) UnmarshalYAML(node *yaml.Node) error {
 		}
 	}
 	type rawGateEndpoints struct {
-		YouTube  *string `yaml:"youtube"`
-		ChatGPT  *string `yaml:"chatgpt"`
-		OpenAI   *string `yaml:"openai"`
+		YouTube   *string `yaml:"youtube"`
+		ChatGPT   *string `yaml:"chatgpt"`
+		OpenAI    *string `yaml:"openai"`
 		Telegram  *string `yaml:"telegram"`
 		Instagram *string `yaml:"instagram"`
 	}

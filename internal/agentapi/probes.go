@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/only-hydrat/hydrat/internal/exitplan"
 	"github.com/only-hydrat/hydrat/internal/health"
 	"github.com/only-hydrat/hydrat/internal/qoe"
 	"github.com/only-hydrat/hydrat/internal/sources"
@@ -36,6 +37,13 @@ type ProbeRequest struct {
 	CandidateID     string       `json:"candidate_id"`
 	Kind            sources.Kind `json:"kind"`
 	Payload         string       `json:"payload"`
+	// ExitID identifies a host-managed interface exit (1..999). It is required
+	// when Kind is sources.KindInterface and ignored otherwise.
+	ExitID int `json:"exit_id,omitempty"`
+	// ColdHandshake hints that this is the first full probe of a newly enabled
+	// WireGuard/AmneziaWG exit whose handshake may still be warming up. The
+	// agent retries a failed full probe exactly once after a short delay.
+	ColdHandshake bool `json:"cold_handshake,omitempty"`
 }
 
 type ProbeResponse struct {
@@ -164,7 +172,7 @@ func (server *Server) probe(response http.ResponseWriter, request *http.Request,
 	if mode == ProbeModeActiveCritical {
 		probeRuntime = server.activeProbeRuntime
 	}
-	if body.Kind == sources.KindVLESS && probeRuntime != nil {
+	if (body.Kind == sources.KindVLESS || body.Kind == sources.KindInterface) && probeRuntime != nil {
 		snapshot := probeRuntime.Snapshot()
 		diagnostics.RuntimeEpoch = snapshot.Epoch
 		diagnostics.RuntimeStatus = snapshot.Status
@@ -232,11 +240,26 @@ func validateProbeRequest(request ProbeRequest) error {
 	if strings.TrimSpace(request.CandidateID) == "" || len(request.CandidateID) > 128 {
 		return errors.New("candidate_id is invalid")
 	}
+	if request.Kind == sources.KindInterface {
+		if !exitplan.ValidExitID(request.ExitID) {
+			return errors.New("exit_id is invalid")
+		}
+		if request.Onion || request.ProfileInstance != "" {
+			return errors.New("interface exits cannot carry onion scope")
+		}
+		if request.Payload == "" {
+			return errors.New("candidate payload is required")
+		}
+		return nil
+	}
 	if request.Kind != sources.KindVLESS && request.Kind != sources.KindTorBridge {
 		return errors.New("candidate kind is invalid")
 	}
 	if request.Payload == "" {
 		return errors.New("candidate payload is required")
+	}
+	if request.ColdHandshake {
+		return errors.New("cold_handshake is only valid for interface exits")
 	}
 	return nil
 }

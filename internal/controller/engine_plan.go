@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/only-hydrat/hydrat/internal/exitplan"
 	"github.com/only-hydrat/hydrat/internal/scheduler"
 	"github.com/only-hydrat/hydrat/internal/sources"
 	"github.com/only-hydrat/hydrat/internal/store"
@@ -472,6 +474,25 @@ func (engine *Engine) outbound(
 			}
 			encoded, _ := json.Marshal(config)
 			outbounds[outboundID] = dataplane.Outbound{ID: outboundID, Protocol: dataplane.ProtocolVLESS, Config: encoded}
+		}
+		return outboundID, nil
+	case sources.KindInterface:
+		exitID, err := strconv.Atoi(strings.TrimSpace(payload))
+		if err != nil || !exitplan.ValidExitID(exitID) {
+			return "", fmt.Errorf("candidate %s has invalid interface exit payload", candidateID)
+		}
+		// One fwmark-routed freedom outbound per exit, shared by every client
+		// assigned to it. sockopt.interface is never emitted (Xray #7160).
+		outboundID := candidateID
+		if _, exists := outbounds[outboundID]; !exists {
+			config, err := xrayconfig.InterfaceExitOutbound(exitID, outboundID)
+			if err != nil {
+				return "", err
+			}
+			encoded, _ := json.Marshal(config)
+			outbounds[outboundID] = dataplane.Outbound{
+				ID: outboundID, Protocol: dataplane.ProtocolInterface, Config: encoded,
+			}
 		}
 		return outboundID, nil
 	case sources.KindTorBridge:

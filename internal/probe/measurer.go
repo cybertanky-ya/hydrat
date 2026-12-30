@@ -34,6 +34,12 @@ func (measurer Measurer) MeasureVLESS(ctx context.Context, socksAddress, flow st
 	return measurer.measure(ctx, socksAddress, health.ProtocolVLESS, udpCheck)
 }
 
+// MeasureInterface runs the same mandatory gates as a VLESS full probe for a
+// host-managed interface exit, including MTProto and standard UDP checks.
+func (measurer Measurer) MeasureInterface(ctx context.Context, socksAddress string) (health.Metrics, error) {
+	return measurer.measure(ctx, socksAddress, health.ProtocolInterface, measurer.UDPCheck)
+}
+
 func (measurer Measurer) measure(
 	ctx context.Context,
 	socksAddress string,
@@ -107,7 +113,8 @@ func (measurer Measurer) measure(
 	}
 	// A mandatory web failure already rules out both TCP and UDP.
 	// Keep Tor's measurements and the VLESS liveness retry unchanged.
-	if protocol == health.ProtocolVLESS && metrics.WebFailureCode() != "" {
+	if (protocol == health.ProtocolVLESS || protocol == health.ProtocolInterface) &&
+		metrics.WebFailureCode() != "" {
 		return metrics, nil
 	}
 	if measurer.MTProtoCheck != nil {
@@ -120,7 +127,7 @@ func (measurer Measurer) measure(
 		metrics.TelegramMTProto = ok
 	}
 	finish("mtproto")
-	if protocol == health.ProtocolVLESS {
+	if protocol == health.ProtocolVLESS || protocol == health.ProtocolInterface {
 		if !metrics.TelegramMTProto || ctx.Err() != nil {
 			return metrics, ctx.Err()
 		}

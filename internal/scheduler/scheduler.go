@@ -18,6 +18,20 @@ type Protocol string
 const (
 	ProtocolVLESS Protocol = "vless"
 	ProtocolTor   Protocol = "tor"
+	// ProtocolInterface is a host-managed egress interface exit. Like VLESS it
+	// may serve UDP routes, but only after successful UDP qualification.
+	ProtocolInterface Protocol = "iface"
+)
+
+// Routing preference modes for primary route selection.
+const (
+	// RoutingPreferVLESS keeps VLESS routes preferred whenever any VLESS
+	// candidate is eligible (historical default).
+	RoutingPreferVLESS = "vless"
+	// RoutingPreferInterface prefers interface exits whenever any eligible.
+	RoutingPreferInterface = "iface"
+	// RoutingPreferBalanced mixes protocols in one pool (score-based choice).
+	RoutingPreferBalanced = "balanced"
 )
 
 type Candidate struct {
@@ -88,6 +102,10 @@ type Policy struct {
 	MaxPlannedMoves       int
 	QualityTier           float64
 	QoEAlternativeSpeedup float64
+	// RoutingPrefer selects the protocol preference for primary routes:
+	// "vless" (default), "iface" or "balanced". Unknown values fall back to
+	// RoutingPreferVLESS.
+	RoutingPrefer string
 }
 
 func PolicyDefaults() Policy {
@@ -163,6 +181,11 @@ func New(policy Policy) *Scheduler {
 	if math.IsNaN(policy.QoEAlternativeSpeedup) || math.IsInf(policy.QoEAlternativeSpeedup, 0) ||
 		policy.QoEAlternativeSpeedup < qoe.MinimumAlternativeSpeedup {
 		policy.QoEAlternativeSpeedup = defaults.QoEAlternativeSpeedup
+	}
+	switch policy.RoutingPrefer {
+	case RoutingPreferVLESS, RoutingPreferInterface, RoutingPreferBalanced:
+	default:
+		policy.RoutingPrefer = RoutingPreferVLESS
 	}
 	return &Scheduler{policy: policy, streaks: make(map[string]int), exclusions: make(map[string][]exclusion)}
 }
@@ -330,8 +353,7 @@ func (scheduler *Scheduler) scheduleContext(
 		tcpCandidate, tcpExists := byID[assignment.TCP]
 		tcpCanUDP := tcpExists &&
 			(!tcpCandidate.ServingOnly || assignment.UDP == assignment.TCP) &&
-			tcpCandidate.Protocol == ProtocolVLESS &&
-			tcpCandidate.UDPQualified &&
+			udpCapable(tcpCandidate) &&
 			scheduler.candidateUsable(now, client.ID, "udp", tcpCandidate) &&
 			!tcpCandidate.Retiring &&
 			!tcpCandidate.CircuitOpen &&
@@ -360,9 +382,8 @@ func (scheduler *Scheduler) scheduleContext(
 				assignment.UDPSince = now
 			}
 			if udpCandidate, udpExists := byID[assignment.UDP]; !client.PreserveTCP && udpExists &&
-				udpCandidate.Protocol == ProtocolVLESS &&
+				udpCapable(udpCandidate) &&
 				udpCandidate.TCPQualified &&
-				udpCandidate.UDPQualified &&
 				scheduler.candidateUsable(now, client.ID, "tcp", udpCandidate) &&
 				!udpCandidate.Retiring &&
 				!udpCandidate.CircuitOpen &&
@@ -563,7 +584,7 @@ func (scheduler *Scheduler) choose(
 	currentUsable := currentExists && scheduler.candidateUsable(now, client.ID, network, current)
 	if current.Protocol == ProtocolTor {
 		for _, c := range eligible {
-			if c.Protocol == ProtocolVLESS {
+			if scheduler.demotesTor(c) {
 				currentUsable = false
 				break
 			}
@@ -745,9 +766,40 @@ func (scheduler *Scheduler) candidateUsable(now time.Time, clientID, network str
 		return false
 	}
 	if network == "udp" {
-		return candidate.Protocol == ProtocolVLESS && candidate.UDPQualified
+		return udpCapable(candidate)
 	}
 	return candidate.TCPQualified
+}
+
+// udpCapable reports whether a candidate may serve UDP routes. Interface exits
+// join the UDP pool only after successful UDP qualification.
+func udpCapable(candidate Candidate) bool {
+	return (candidate.Protocol == ProtocolVLESS || candidate.Protocol == ProtocolInterface) &&
+		candidate.UDPQualified
+}
+
+func (scheduler *Scheduler) preferProtocol(candidates []Candidate) []Candidate {
+	switch scheduler.policy.RoutingPrefer {
+	case RoutingPreferInterface:
+		return preferProtocol(candidates, ProtocolInterface)
+	case RoutingPreferBalanced:
+		return candidates
+	default:
+		return preferProtocol(candidates, ProtocolVLESS)
+	}
+}
+
+// demotesTor reports whether an eligible candidate makes a serving Tor route
+// unusable in favour of the configured preferred protocol.
+func (scheduler *Scheduler) demotesTor(candidate Candidate) bool {
+	switch scheduler.policy.RoutingPrefer {
+	case RoutingPreferInterface:
+		return candidate.Protocol == ProtocolInterface
+	case RoutingPreferBalanced:
+		return candidate.Protocol != ProtocolTor
+	default:
+		return candidate.Protocol == ProtocolVLESS
+	}
 }
 
 func (scheduler *Scheduler) openCurrentUsable(
@@ -760,7 +812,7 @@ func (scheduler *Scheduler) openCurrentUsable(
 		return false
 	}
 	if network == "udp" {
-		return candidate.Protocol == ProtocolVLESS && candidate.UDPQualified
+		return udpCapable(candidate)
 	}
 	return candidate.TCPQualified
 }
@@ -795,13 +847,13 @@ func (scheduler *Scheduler) eligibleCircuitState(
 		}
 		qualified := candidate.TCPQualified
 		if network == "udp" {
-			qualified = candidate.Protocol == ProtocolVLESS && candidate.UDPQualified
+			qualified = udpCapable(candidate)
 		}
 		if qualified && !scheduler.excluded(now, clientID, candidate.ID) {
 			filtered = append(filtered, candidate)
 		}
 	}
-	filtered = preferProtocolVLESS(filtered)
+	filtered = scheduler.preferProtocol(filtered)
 	proved := make([]Candidate, 0, len(filtered))
 	for _, candidate := range filtered {
 		if candidate.ActiveEligible && candidate.ActiveFresh {

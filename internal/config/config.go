@@ -212,6 +212,9 @@ type RoutingConfig struct {
 	DirectDomains    []string       `yaml:"direct_domains"`
 	DisallowRUEgress bool           `yaml:"disallow_ru_egress"`
 	GeoRules         GeoRulesConfig `yaml:"geo_rules"`
+	// Prefer selects the primary route protocol preference: "vless"
+	// (default), "iface" or "balanced".
+	Prefer string `yaml:"prefer"`
 }
 
 type PathsConfig struct {
@@ -352,6 +355,7 @@ func Defaults() Config {
 			DirectSuffixes:   []string{".ru", ".su", ".xn--p1ai"},
 			DirectDomains:    []string{"thecode.media", "habr.com"},
 			DisallowRUEgress: true,
+			Prefer:           "vless",
 			GeoRules: GeoRulesConfig{
 				Enabled:        true,
 				AutoUpdate:     true,
@@ -741,6 +745,11 @@ func (c Config) Validate() error {
 	}
 	if c.Routing.FailPolicy != FailClosed {
 		return fmt.Errorf("routing.fail_policy must be %q", FailClosed)
+	}
+	switch c.Routing.Prefer {
+	case "", "vless", "iface", "balanced":
+	default:
+		return errors.New("routing.prefer must be one of: vless, iface, balanced")
 	}
 	if len(c.Routing.DirectSuffixes) == 0 {
 		return errors.New("routing.direct_suffixes must contain at least one suffix")

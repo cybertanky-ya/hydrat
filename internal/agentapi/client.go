@@ -337,7 +337,8 @@ func (client *Client) probe(ctx context.Context, mode ProbeMode, payload ProbeRe
 	if err := ctx.Err(); err != nil {
 		return ProbeResponse{}, err
 	}
-	background := mode != ProbeModeActiveCritical && payload.Kind == "vless"
+	background := mode != ProbeModeActiveCritical &&
+		(payload.Kind == "vless" || payload.Kind == "iface")
 	if background && !client.backgroundProbesReady(ctx) {
 		return ProbeResponse{CandidateID: payload.CandidateID, FailureClass: FailureInfrastructure,
 			ErrorCode: "probe_runtime_unavailable", Diagnostics: &ProbeDiagnostics{Phase: "admission"}}, nil
