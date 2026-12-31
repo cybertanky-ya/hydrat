@@ -255,3 +255,19 @@ dialog::backdrop { background: #000b; }
   gap: .65rem;
 }
 #ui-language { width: auto; }
+
+/* Candidate list: aligned sortable columns (Кандидат | Оценка | TTFB | Серия проверок | Статус) */
+#admin-candidates .data-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr) minmax(100px, .9fr); }
+.candidate-header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-color: transparent; padding-block: 10px; }
+button.sortable { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+button.sortable:hover { color: var(--text); }
+button.sortable::after { content: "⇅"; font-size: 10px; opacity: .4; }
+button.sortable.sort-asc::after { content: "▲"; font-size: 10px; opacity: 1; color: var(--accent); }
+button.sortable.sort-desc::after { content: "▼"; font-size: 10px; opacity: 1; color: var(--accent); }
+@media (max-width: 1100px) {
+  #admin-candidates .data-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #admin-candidates .data-row > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  #admin-candidates .data-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

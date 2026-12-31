@@ -220,6 +220,26 @@ func (server *Server) listCandidates(response http.ResponseWriter, request *http
 		}
 		filtered = append(filtered, view)
 	}
+	// Interface exits live in the exits registry, not in the candidates table.
+	// Merge them into the same list so the candidates tab shows one pool; the
+	// kind, status and search filters apply to them as well.
+	if kindFilter == "" || kindFilter == string(sources.KindInterface) {
+		if server.exits != nil {
+			if exitViews, err := server.exits.ListExits(request.Context()); err == nil {
+				for _, view := range exitCandidateViews(exitViews) {
+					if statusFilter != "" && string(view.State.Status) != statusFilter {
+						continue
+					}
+					if search != "" && !strings.Contains(
+						strings.ToLower(view.Label+" "+view.Fingerprint), search,
+					) {
+						continue
+					}
+					filtered = append(filtered, view)
+				}
+			}
+		}
+	}
 	total := len(filtered)
 	if offset > total {
 		offset = total
@@ -231,6 +251,72 @@ func (server *Server) listCandidates(response http.ResponseWriter, request *http
 	writeJSON(response, http.StatusOK, map[string]any{
 		"candidates": filtered[offset:end], "total": total, "offset": offset, "limit": limit,
 	})
+}
+
+// exitCandidateViews synthesizes interface exits into candidate rows. Exits
+// are not tournament candidates: they carry no probe streaks and no QoE
+// window, so the QoE view exposes the full-probe latency/throughput metrics
+// and mirrors the qualification state instead.
+func exitCandidateViews(views []ExitAdminView) []candidateView {
+	result := make([]candidateView, 0, len(views))
+	for _, exit := range views {
+		candidateID := "exit-" + strconv.Itoa(exit.ID)
+		status := store.CandidateUnknown
+		switch {
+		case !exit.Enabled:
+		case exit.TCPQualified:
+			status = store.CandidateQualified
+		default:
+			status = store.CandidatePreflight
+		}
+		health := store.CandidateHealth{
+			CandidateID:  candidateID,
+			TCPQualified: exit.TCPQualified,
+			UDPQualified: exit.UDPQualified,
+			Available:    exit.TCPQualified,
+		}
+		if exit.Score != nil {
+			health.Score = *exit.Score
+		}
+		if exit.LatencyMS != nil {
+			health.LatencyMS = *exit.LatencyMS
+		}
+		if exit.ThroughputMbps != nil {
+			health.ThroughputMbps = *exit.ThroughputMbps
+		}
+		qoeState := qoe.StatusLearning
+		if exit.TCPQualified {
+			qoeState = qoe.StatusHealthy
+		}
+		qoeStateView := &candidateQoEView{Status: qoeState}
+		if exit.LatencyMS != nil {
+			qoeStateView.TTFBMS = *exit.LatencyMS
+		}
+		if exit.ThroughputMbps != nil {
+			qoeStateView.ThroughputMbps = *exit.ThroughputMbps
+		}
+		result = append(result, candidateView{
+			Candidate: store.Candidate{
+				ID:          candidateID,
+				Kind:        sources.KindInterface,
+				Label:       exit.Name,
+				Fingerprint: candidateID,
+				RouteKey:    candidateID,
+				Enabled:     exit.Enabled,
+				Lifecycle:   store.CandidateLifecycleActive,
+			},
+			SelectionReason: exit.Reason,
+			State: &store.CandidateProbeState{
+				Fingerprint:   candidateID,
+				CandidateID:   candidateID,
+				Status:        status,
+				InWorkingPool: exit.TCPQualified,
+			},
+			Health: &health,
+			QoE:    qoeStateView,
+		})
+	}
+	return result
 }
 
 func qoeView(state qoe.State) *candidateQoEView {

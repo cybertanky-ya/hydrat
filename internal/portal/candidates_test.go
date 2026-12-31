@@ -181,6 +181,99 @@ func TestAdminCandidateAndSystemAPIsAreSafeAndBounded(t *testing.T) {
 	}
 }
 
+func TestListCandidatesMergesInterfaceExits(t *testing.T) {
+	database := testStore(t)
+	score := 47.5
+	latency := 42.0
+	throughput := 18.0
+	provider := &fakeExitProvider{exits: []ExitAdminView{
+		{
+			ID: 1, Name: "warp-good", Kind: "amneziawg", HostIface: "warp1",
+			Enabled: true, TCPQualified: true, UDPQualified: true,
+			Score: &score, LatencyMS: &latency, ThroughputMbps: &throughput,
+		},
+		{
+			ID: 2, Name: "warp-bad", Kind: "wireguard", HostIface: "warp2",
+			Enabled: true, Reason: "chatgpt_web_failed",
+		},
+	}}
+	handler := New(ServerConfig{Store: database, AdminPassword: "admin", Exits: provider})
+
+	type candidatePayload struct {
+		ID              string `json:"id"`
+		Kind            string `json:"kind"`
+		Label           string `json:"label"`
+		Fingerprint     string `json:"fingerprint"`
+		SelectionReason string `json:"selection_reason"`
+		State           *struct {
+			Status        string `json:"status"`
+			InWorkingPool bool   `json:"in_working_pool"`
+		} `json:"state"`
+		Health *struct {
+			Score        float64 `json:"score"`
+			UDPQualified bool    `json:"udp_qualified"`
+		} `json:"health"`
+		QoE *struct {
+			Status         qoe.Status `json:"status"`
+			TTFBMS         float64    `json:"ttfb_ms"`
+			ThroughputMbps float64    `json:"throughput_mbps"`
+		} `json:"qoe"`
+	}
+	decode := func(path string) []candidatePayload {
+		t.Helper()
+		response := adminRequest(t, handler, http.MethodGet, path, "admin", nil)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s status=%d body=%s", path, response.Code, response.Body.String())
+		}
+		var body struct {
+			Candidates []candidatePayload `json:"candidates"`
+			Total      int                `json:"total"`
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s body=%s err=%v", path, response.Body.String(), err)
+		}
+		if body.Total != len(body.Candidates) {
+			t.Fatalf("%s total=%d candidates=%d", path, body.Total, len(body.Candidates))
+		}
+		return body.Candidates
+	}
+
+	merged := decode("/api/admin/candidates")
+	if len(merged) != 2 {
+		t.Fatalf("merged candidates=%+v", merged)
+	}
+	if merged[0].ID != "exit-1" || merged[0].Kind != string(sources.KindInterface) ||
+		merged[0].Label != "warp-good" || merged[0].Fingerprint != "exit-1" ||
+		merged[0].State == nil || merged[0].State.Status != string(store.CandidateQualified) ||
+		!merged[0].State.InWorkingPool || merged[0].Health == nil ||
+		merged[0].Health.Score != 47.5 || !merged[0].Health.UDPQualified ||
+		merged[0].QoE == nil || merged[0].QoE.Status != qoe.StatusHealthy ||
+		merged[0].QoE.TTFBMS != 42 || merged[0].QoE.ThroughputMbps != 18 {
+		t.Fatalf("qualified exit row=%+v", merged[0])
+	}
+	if merged[1].ID != "exit-2" || merged[1].SelectionReason != "chatgpt_web_failed" ||
+		merged[1].State == nil || merged[1].State.Status != string(store.CandidatePreflight) ||
+		merged[1].State.InWorkingPool || merged[1].QoE == nil ||
+		merged[1].QoE.Status != qoe.StatusLearning || merged[1].QoE.TTFBMS != 0 {
+		t.Fatalf("unqualified exit row=%+v", merged[1])
+	}
+
+	if iface := decode("/api/admin/candidates?kind=iface"); len(iface) != 2 {
+		t.Fatalf("kind=iface candidates=%+v", iface)
+	}
+	if vless := decode("/api/admin/candidates?kind=vless"); len(vless) != 0 {
+		t.Fatalf("kind=vless must not return exits: %+v", vless)
+	}
+	if qualified := decode("/api/admin/candidates?status=qualified"); len(qualified) != 1 ||
+		qualified[0].ID != "exit-1" {
+		t.Fatalf("status=qualified candidates=%+v", qualified)
+	}
+	if found := decode("/api/admin/candidates?q=warp-bad"); len(found) != 1 ||
+		found[0].ID != "exit-2" {
+		t.Fatalf("search candidates=%+v", found)
+	}
+}
+
 func TestSystemQoEStatusesAreStableForEmptyInventory(t *testing.T) {
 	handler := New(ServerConfig{Store: testStore(t), AdminPassword: "admin"})
 	response := adminRequest(t, handler, http.MethodGet, "/api/admin/system", "admin", nil)

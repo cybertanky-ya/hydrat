@@ -18,6 +18,10 @@ $("language-form").addEventListener("submit", (event) => {
 });
 
 let candidateOffset = 0;
+let candidateTotal = 0;
+let candidateSortColumn = "score";
+let candidateSortDirection = "desc";
+let candidateDataCache = [];
 let artifactConfig = "";
 let artifactName = "wireguard";
 
@@ -74,7 +78,7 @@ const candidateStates = {
 const sourceKinds = {
   vless: "VLESS", tor_bridge: "Мост Tor", vless_subscription: "Подписка VLESS",
   tor_subscription: "Подписка Tor", public_subscription: "Публичная подписка",
-  remote_auto: "Подписка"
+  remote_auto: "Подписка", iface: "Интерфейс"
 };
 const qoeStates = {learning: "Обучение", healthy: "Норма", degraded: "Ухудшение"};
 const runtimeStates = {
@@ -564,37 +568,111 @@ async function loadCandidates(reset = false) {
   if ($("candidate-search").value) params.set("q", $("candidate-search").value);
   try {
     const data = await request(`/api/admin/candidates?${params}`, {}, true);
-    const target = $("admin-candidates");
-    if (reset) target.replaceChildren();
-    target.className = "data-list";
-    (data.candidates || []).forEach((candidate) => {
-      const state = candidate.state || {};
-      const health = candidate.health || {};
-      const qoe = candidate.qoe || {};
-      const qoeText = qoe.status || "learning";
-      const speed = qoe.throughput_mbps > 0 ? tr("{0} Мбит/с", qoe.throughput_mbps.toFixed(2)) : "—";
-      const ttfb = qoe.ttfb_ms > 0 ? tr("{0} мс", Math.round(qoe.ttfb_ms)) : "—";
-      const row = node("article", "data-row");
-      const identity = node("div");
-      identity.append(node("strong", "", candidate.label), node("small", "", `${stateLabel(sourceKinds, candidate.kind)} · ${candidate.fingerprint}`));
-      row.append(identity, metric(tr("Оценка"), health.score === undefined ? "—" : health.score.toFixed(1)), metric(tr("Серия проверок"), `${state.full_success_streak || 0} ✓ / ${state.failure_streak || 0} ✕`), badge(stateLabel(candidateStates, state.status || "unknown"), state.status === "qualified" ? "good" : state.status === "banned" ? "bad" : "neutral"));
-      const info = node("div", "actions candidate-meta");
-      info.append(
-        badge(`QoE · ${stateLabel(qoeStates, qoeText)}`, qoeText === "healthy" ? "good" : qoeText === "degraded" ? "bad" : "warn"),
-        node("span", "cell-label", `TTFB ${ttfb} · ${speed}`),
-        node("span", "cell-label", state.in_working_pool ? tr("В рабочем пуле") : state.draining ? tr("Выводится из пула") : health.available ? tr("Доступен") : "")
-      );
-      const reasons = {policy_ru_egress:tr("Исключён политикой RU-egress"),never_attempted:tr("Ожидает первой проверки"),infrastructure_error:tr("Ошибка проверяющей инфраструктуры"),candidate_failed:tr("Ошибка маршрута"),awaiting_qualification:tr("Ожидает квалификации"),qualified:tr("Квалифицирован")};
-      info.append(node("span", "cell-label", reasons[candidate.selection_reason] || candidate.selection_reason || ""));
-      if (candidate.last_probe_at) info.append(node("span", "cell-label", tr("Последняя проверка: {0}", new Date(candidate.last_probe_at).toLocaleString(locale.language))));
-      row.append(info);
-      target.append(row);
-    });
-    if (!target.children.length) { target.className = "data-list empty"; target.textContent = tr("Ничего не найдено"); }
+    if (reset) candidateDataCache = [];
+    candidateDataCache = candidateDataCache.concat(data.candidates || []);
     candidateOffset += (data.candidates || []).length;
-    $("candidate-total").textContent = tr("{0} кандидатов", data.total);
-    $("candidate-more").disabled = candidateOffset >= data.total;
+    candidateTotal = data.total;
+    $("candidate-total").textContent = tr("{0} кандидатов", candidateTotal);
+    $("candidate-more").disabled = candidateOffset >= candidateTotal;
+    renderCandidates();
   } catch (error) { notify(error.message, true); }
+}
+
+function candidateSortValue(candidate, column) {
+  switch (column) {
+    case "score": {
+      const score = candidate.health?.score;
+      return typeof score === "number" ? score : undefined;
+    }
+    case "ttfb": {
+      const ttfb = candidate.qoe?.ttfb_ms;
+      return ttfb > 0 ? ttfb : undefined;
+    }
+    case "streak": {
+      const state = candidate.state || {};
+      return (state.full_success_streak || 0) - (state.failure_streak || 0);
+    }
+    default:
+      return undefined;
+  }
+}
+
+function renderCandidates() {
+  const target = $("admin-candidates");
+  target.replaceChildren();
+  if (!candidateDataCache.length) {
+    target.className = "data-list empty";
+    target.textContent = tr("Ничего не найдено");
+    return;
+  }
+  target.className = "data-list";
+  const header = node("header", "data-row candidate-header");
+  header.append(
+    node("span", "cell-label", tr("Кандидат")),
+    candidateSortHeader("score", tr("Оценка")),
+    candidateSortHeader("ttfb", tr("TTFB")),
+    candidateSortHeader("streak", tr("Серия проверок")),
+    node("span", "cell-label", tr("Статус"))
+  );
+  target.append(header);
+
+  const sorted = candidateDataCache.slice().sort((left, right) => {
+    const leftValue = candidateSortValue(left, candidateSortColumn);
+    const rightValue = candidateSortValue(right, candidateSortColumn);
+    // Rows without the metric stay at the bottom in either direction.
+    if (leftValue === undefined && rightValue === undefined) return 0;
+    if (leftValue === undefined) return 1;
+    if (rightValue === undefined) return -1;
+    const order = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+    return order * (candidateSortDirection === "asc" ? 1 : -1);
+  });
+
+  sorted.forEach((candidate) => {
+    const state = candidate.state || {};
+    const health = candidate.health || {};
+    const qoe = candidate.qoe || {};
+    const qoeText = qoe.status || "learning";
+    const speed = qoe.throughput_mbps > 0 ? tr("{0} Мбит/с", qoe.throughput_mbps.toFixed(2)) : "—";
+    const ttfb = qoe.ttfb_ms > 0 ? tr("{0} мс", Math.round(qoe.ttfb_ms)) : "—";
+    const row = node("article", "data-row");
+    const identity = node("div");
+    identity.append(node("strong", "", candidate.label), node("small", "", `${stateLabel(sourceKinds, candidate.kind)} · ${candidate.fingerprint}`));
+    row.append(
+      identity,
+      metric(tr("Оценка"), health.score === undefined ? "—" : health.score.toFixed(1)),
+      metric(tr("TTFB"), ttfb),
+      metric(tr("Серия проверок"), `${state.full_success_streak || 0} ✓ / ${state.failure_streak || 0} ✕`),
+      badge(stateLabel(candidateStates, state.status || "unknown"), state.status === "qualified" ? "good" : state.status === "banned" ? "bad" : "neutral")
+    );
+    const info = node("div", "actions candidate-meta");
+    info.append(
+      badge(`QoE · ${stateLabel(qoeStates, qoeText)}`, qoeText === "healthy" ? "good" : qoeText === "degraded" ? "bad" : "warn"),
+      node("span", "cell-label", speed),
+      node("span", "cell-label", state.in_working_pool ? tr("В рабочем пуле") : state.draining ? tr("Выводится из пула") : health.available ? tr("Доступен") : "")
+    );
+    const reasons = {policy_ru_egress:tr("Исключён политикой RU-egress"),never_attempted:tr("Ожидает первой проверки"),infrastructure_error:tr("Ошибка проверяющей инфраструктуры"),candidate_failed:tr("Ошибка маршрута"),awaiting_qualification:tr("Ожидает квалификации"),qualified:tr("Квалифицирован")};
+    info.append(node("span", "cell-label", reasons[candidate.selection_reason] || candidate.selection_reason || ""));
+    if (candidate.last_probe_at) info.append(node("span", "cell-label", tr("Последняя проверка: {0}", new Date(candidate.last_probe_at).toLocaleString(locale.language))));
+    row.append(info);
+    target.append(row);
+  });
+}
+
+function candidateSortHeader(column, label) {
+  const active = candidateSortColumn === column;
+  const cell = node("button", `sortable${active ? (candidateSortDirection === "asc" ? " sort-asc" : " sort-desc") : ""}`, label);
+  cell.type = "button";
+  cell.addEventListener("click", () => {
+    if (candidateSortColumn === column) {
+      candidateSortDirection = candidateSortDirection === "asc" ? "desc" : "asc";
+    } else {
+      candidateSortColumn = column;
+      // Lower TTFB is better; higher score and streak are better.
+      candidateSortDirection = column === "ttfb" ? "asc" : "desc";
+    }
+    renderCandidates();
+  });
+  return cell;
 }
 ["candidate-filter","candidate-kind"].forEach((id) => $(id).addEventListener("change", () => loadCandidates(true)));
 $("candidate-search").addEventListener("input", () => { clearTimeout(loadCandidates.timer); loadCandidates.timer = setTimeout(() => loadCandidates(true), 250); });

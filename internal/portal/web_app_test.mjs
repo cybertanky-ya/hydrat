@@ -48,7 +48,7 @@ function dashboard(fetchAdmin) {
     }
   };
   const context = createContext({
-    document: doc, location, Headers,
+    document: doc, location, Headers, URLSearchParams,
     confirm: () => true,
     history: {replaceState(_state, _title, hash) { location.hash = hash; }},
     fetch: (url, options) => url === "/api/me" ? new Promise(() => {}) : fetchAdmin(url, options),
@@ -525,4 +525,46 @@ test("editExit prefills the dialog and patches on submit", async () => {
   assert.equal(body.name, "wg-renamed");
   assert.equal(body.host_iface, "wg0");
   assert.equal(body.enabled, true);
+});
+test("candidate list renders interface exits and sorts by columns", async () => {
+  const page = dashboard(async () => Response.json({
+    candidates: [
+      {id: "cand-b", kind: "vless", label: "beta", fingerprint: "fp-b",
+       state: {status: "qualified", full_success_streak: 2, failure_streak: 0},
+       health: {score: 80}, qoe: {status: "healthy", ttfb_ms: 150, throughput_mbps: 10}},
+      {id: "exit-1", kind: "iface", label: "warp1", fingerprint: "exit-1",
+       state: {status: "qualified", in_working_pool: true},
+       health: {score: 95}, qoe: {status: "healthy", ttfb_ms: 40}},
+      {id: "cand-a", kind: "vless", label: "alpha", fingerprint: "fp-a",
+       state: {status: "preflight", full_success_streak: 5, failure_streak: 1},
+       health: {score: 60}, qoe: {status: "learning", ttfb_ms: 100}}
+    ],
+    total: 3
+  }));
+  await runInContext('adminToken="token"; loadCandidates(true)', page.context);
+  const list = page.elements.get("admin-candidates");
+  // Header row plus three candidate rows.
+  assert.equal(list.children.length, 4);
+  const rowLabels = () => list.children.slice(1)
+    .map((row) => row.children[0].children[0].textContent);
+  const header = list.children[0];
+  // Interface exits render with the iface kind label.
+  const warpRow = list.children.slice(1).find(
+    (row) => row.children[0].children[1].textContent.includes("exit-1"));
+  assert.ok(warpRow, "interface exit row must render");
+  assert.ok(warpRow.children[0].children[1].textContent.includes("Интерфейс"));
+  // Default sort: score descending.
+  assert.deepEqual(rowLabels(), ["warp1", "beta", "alpha"]);
+  // TTFB column: first click sorts ascending (lower is better).
+  header.children[2].listeners.click();
+  assert.deepEqual(rowLabels(), ["warp1", "alpha", "beta"]);
+  // Second click on the same column flips to descending.
+  header.children[2].listeners.click();
+  assert.deepEqual(rowLabels(), ["beta", "alpha", "warp1"]);
+  // Streak column: net streak descending.
+  header.children[3].listeners.click();
+  assert.deepEqual(rowLabels(), ["alpha", "beta", "warp1"]);
+  // Score column again: descending.
+  header.children[1].listeners.click();
+  assert.deepEqual(rowLabels(), ["warp1", "beta", "alpha"]);
 });
