@@ -60,6 +60,29 @@ func TestAdapterRejectsOutboundTagMismatchAndMissingClientCIDR(t *testing.T) {
 	}
 }
 
+func TestAddOutboundAcceptsInterfaceExitFreedomConfig(t *testing.T) {
+	runner := &recordingRunner{}
+	adapter := NewAdapter("xray", "127.0.0.1:10085", "1.1.1.1", runner)
+	err := adapter.AddOutbound(context.Background(), dataplane.Outbound{
+		ID: "exit-2", Protocol: dataplane.ProtocolInterface,
+		Config: json.RawMessage(`{"protocol":"freedom","settings":{"domainStrategy":"UseIPv4"},"streamSettings":{"sockopt":{"mark":1213792258}}}`),
+	})
+	if err != nil {
+		t.Fatalf("interface exit outbound must be accepted: %v", err)
+	}
+	if len(runner.args) != 1 || !strings.Contains(runner.stdin[0], `"tag":"exit-2"`) ||
+		!strings.Contains(runner.stdin[0], `"mark":1213792258`) {
+		t.Fatalf("args=%v stdin=%+v", runner.args, runner.stdin)
+	}
+	// A freedom config must not be accepted for non-interface protocols.
+	if err := adapter.AddOutbound(context.Background(), dataplane.Outbound{
+		ID: "candidate-a", Protocol: dataplane.ProtocolVLESS,
+		Config: json.RawMessage(`{"protocol":"freedom"}`),
+	}); err == nil {
+		t.Fatal("freedom config must be rejected for VLESS outbounds")
+	}
+}
+
 func TestAdapterMarksOnlyValidCommandExecutionFailuresTemporary(t *testing.T) {
 	isTemporary := func(err error) bool {
 		var temporary dataplane.TemporaryError

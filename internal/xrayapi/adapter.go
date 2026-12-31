@@ -171,7 +171,18 @@ func (adapter *Adapter) AddOutbound(ctx context.Context, outbound dataplane.Outb
 		return fmt.Errorf("outbound tag %q does not match ID %q", tag, outbound.ID)
 	}
 	config["tag"] = outbound.ID
-	if protocol, ok := config["protocol"].(string); !ok || protocol != string(outbound.Protocol) && !((outbound.Protocol == dataplane.ProtocolTor || outbound.Protocol == dataplane.ProtocolI2P) && protocol == "socks") {
+	protocol, hasProtocol := config["protocol"].(string)
+	protocolMatches := hasProtocol && protocol == string(outbound.Protocol)
+	if !protocolMatches &&
+		(outbound.Protocol == dataplane.ProtocolTor || outbound.Protocol == dataplane.ProtocolI2P) {
+		protocolMatches = hasProtocol && protocol == "socks"
+	}
+	if !protocolMatches && outbound.Protocol == dataplane.ProtocolInterface {
+		// Interface exits render as Xray freedom outbounds carrying
+		// sockopt.mark; the dataplane protocol name is an internal label.
+		protocolMatches = hasProtocol && protocol == "freedom"
+	}
+	if !protocolMatches {
 		return fmt.Errorf("outbound protocol does not match %q", outbound.Protocol)
 	}
 
