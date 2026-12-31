@@ -63,6 +63,9 @@ type ExitRouteState struct {
 	FailureDomain  string
 	Reason         string
 	UpdatedAt      time.Time
+	// LastProbeAt records the most recent full-probe attempt; link-only
+	// states keep it zero so the UI does not claim a check that never ran.
+	LastProbeAt time.Time
 }
 
 // ExitRouteProvider exposes interface-exit route states to the engine.
@@ -278,6 +281,7 @@ func (monitor *ExitMonitor) probeExit(
 		monitor.record(now, exit, state)
 		return
 	}
+	state.LastProbeAt = now
 	monitor.mu.Lock()
 	if monitor.probed == nil {
 		monitor.probed = make(map[int]bool)

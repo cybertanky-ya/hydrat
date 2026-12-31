@@ -306,6 +306,7 @@ func exitCandidateViews(views []ExitAdminView) []candidateView {
 				Lifecycle:   store.CandidateLifecycleActive,
 			},
 			SelectionReason: exit.Reason,
+			LastProbeAt:     exit.LastProbeAt,
 			State: &store.CandidateProbeState{
 				Fingerprint:   candidateID,
 				CandidateID:   candidateID,

@@ -277,6 +277,10 @@ func buildExitView(exit store.Exit, enrichment exitEnrichment) portal.ExitAdminV
 			score := route.Score
 			view.Score = &score
 		}
+		if !route.LastProbeAt.IsZero() {
+			lastProbe := route.LastProbeAt
+			view.LastProbeAt = &lastProbe
+		}
 		view.Reason = route.Reason
 	}
 	return view

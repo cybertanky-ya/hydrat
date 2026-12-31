@@ -185,7 +185,15 @@ func requestOK(ctx context.Context, client *http.Client, endpoint string) bool {
 	if _, err := discardBody(ctx, response.Body, 4096); err != nil {
 		return false
 	}
-	return response.StatusCode >= 200 && response.StatusCode < 400
+	// Liveness measures reachability, not service suitability: a WAF refusal
+	// or rate limit still proves DNS, TCP, TLS and HTTP work end to end. The
+	// liveness endpoints are Cloudflare-internal, and Cloudflare refuses them
+	// for WARP egress addresses, which would otherwise fail every interface
+	// exit's liveness and speed stages. Service suitability is measured by
+	// the mandatory gates and the speed stage. Mirrors chatGPTReachable.
+	return statusBelow400(response.StatusCode) ||
+		response.StatusCode == http.StatusForbidden ||
+		response.StatusCode == http.StatusTooManyRequests
 }
 
 func withHTTPTimeout(client *http.Client, timeout time.Duration) *http.Client {

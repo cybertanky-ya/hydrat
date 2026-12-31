@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/only-hydrat/hydrat/internal/store"
 )
@@ -34,14 +35,15 @@ type ExitAdminView struct {
 	LastHandshakeAgeSec *int   `json:"last_handshake_age_sec,omitempty"`
 	HandshakeStatus     string `json:"handshake_status,omitempty"`
 
-	TCPQualified   bool     `json:"tcp_qualified"`
-	UDPQualified   bool     `json:"udp_qualified"`
-	LatencyMS      *float64 `json:"latency_ms,omitempty"`
-	ThroughputMbps *float64 `json:"throughput_mbps,omitempty"`
-	Score          *float64 `json:"score,omitempty"`
-	QoEStatus      string   `json:"qoe_status,omitempty"`
-	QoEEffectiveMS *int     `json:"qoe_effective_ms,omitempty"`
-	Reason         string   `json:"reason,omitempty"`
+	TCPQualified   bool       `json:"tcp_qualified"`
+	UDPQualified   bool       `json:"udp_qualified"`
+	LatencyMS      *float64   `json:"latency_ms,omitempty"`
+	ThroughputMbps *float64   `json:"throughput_mbps,omitempty"`
+	Score          *float64   `json:"score,omitempty"`
+	QoEStatus      string     `json:"qoe_status,omitempty"`
+	QoEEffectiveMS *int       `json:"qoe_effective_ms,omitempty"`
+	Reason         string     `json:"reason,omitempty"`
+	LastProbeAt    *time.Time `json:"last_probe_at,omitempty"`
 
 	AssignedClients []string `json:"assigned_clients"`
 

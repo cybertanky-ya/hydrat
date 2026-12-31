@@ -116,6 +116,41 @@ func TestMeasurerConfirmsOneFailedLivenessTarget(t *testing.T) {
 	}
 }
 
+func TestMeasurerLivenessToleratesWAFRefusals(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		status    int
+		wantRatio float64
+	}{
+		{"forbidden", http.StatusForbidden, 1},
+		{"rate limited", http.StatusTooManyRequests, 1},
+		{"not found", http.StatusNotFound, 0.5},
+		{"server error", http.StatusServiceUnavailable, 0.5},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client := &http.Client{Transport: gateRoundTripFunc(func(request *http.Request) (*http.Response, error) {
+				status := http.StatusNoContent
+				if request.URL.Host == "cp.cloudflare.com" {
+					status = test.status
+				}
+				return &http.Response{StatusCode: status, Body: io.NopCloser(bytes.NewReader(nil)), Header: make(http.Header)}, nil
+			})}
+			measurer := Measurer{
+				ClientFactory: func(string) *http.Client { return client },
+				MTProtoCheck:  func(context.Context, string) bool { return true },
+				UDPCheck:      func(context.Context, string) bool { return true },
+			}
+			metrics, err := measurer.MeasureVLESS(t.Context(), "", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if metrics.SuccessRatio != test.wantRatio {
+				t.Fatalf("status=%d SuccessRatio=%v want %v", test.status, metrics.SuccessRatio, test.wantRatio)
+			}
+		})
+	}
+}
+
 func TestMeasurerUsesFlowAppropriateUDPProbe(t *testing.T) {
 	for _, test := range []struct {
 		name     string

@@ -186,11 +186,13 @@ func TestListCandidatesMergesInterfaceExits(t *testing.T) {
 	score := 47.5
 	latency := 42.0
 	throughput := 18.0
+	probedAt := time.Unix(1_800_000_000, 0)
 	provider := &fakeExitProvider{exits: []ExitAdminView{
 		{
 			ID: 1, Name: "warp-good", Kind: "amneziawg", HostIface: "warp1",
 			Enabled: true, TCPQualified: true, UDPQualified: true,
 			Score: &score, LatencyMS: &latency, ThroughputMbps: &throughput,
+			LastProbeAt: &probedAt,
 		},
 		{
 			ID: 2, Name: "warp-bad", Kind: "wireguard", HostIface: "warp2",
@@ -200,11 +202,12 @@ func TestListCandidatesMergesInterfaceExits(t *testing.T) {
 	handler := New(ServerConfig{Store: database, AdminPassword: "admin", Exits: provider})
 
 	type candidatePayload struct {
-		ID              string `json:"id"`
-		Kind            string `json:"kind"`
-		Label           string `json:"label"`
-		Fingerprint     string `json:"fingerprint"`
-		SelectionReason string `json:"selection_reason"`
+		ID              string     `json:"id"`
+		Kind            string     `json:"kind"`
+		Label           string     `json:"label"`
+		Fingerprint     string     `json:"fingerprint"`
+		SelectionReason string     `json:"selection_reason"`
+		LastProbeAt     *time.Time `json:"last_probe_at"`
 		State           *struct {
 			Status        string `json:"status"`
 			InWorkingPool bool   `json:"in_working_pool"`
@@ -248,7 +251,8 @@ func TestListCandidatesMergesInterfaceExits(t *testing.T) {
 		!merged[0].State.InWorkingPool || merged[0].Health == nil ||
 		merged[0].Health.Score != 47.5 || !merged[0].Health.UDPQualified ||
 		merged[0].QoE == nil || merged[0].QoE.Status != qoe.StatusHealthy ||
-		merged[0].QoE.TTFBMS != 42 || merged[0].QoE.ThroughputMbps != 18 {
+		merged[0].QoE.TTFBMS != 42 || merged[0].QoE.ThroughputMbps != 18 ||
+		merged[0].LastProbeAt == nil || !merged[0].LastProbeAt.Equal(probedAt) {
 		t.Fatalf("qualified exit row=%+v", merged[0])
 	}
 	if merged[1].ID != "exit-2" || merged[1].SelectionReason != "chatgpt_web_failed" ||
