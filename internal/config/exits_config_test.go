@@ -17,7 +17,7 @@ func TestExitsDefaultsValidate(t *testing.T) {
 		cfg.Exits.MarkBase != 0x48590000 || cfg.Exits.MarkMask != 0xFFFF0000 ||
 		cfg.Exits.TableBase != 4400 || cfg.Exits.AgentTable != 4400 ||
 		cfg.Exits.VethHost != "veth-hy-h" || cfg.Exits.VethContainer != "veth-hy-c" ||
-		cfg.Exits.VethHostIP != "169.254.77.1/30" || cfg.Exits.VethContainerIP != "169.254.77.2/30" ||
+		cfg.Exits.VethHostIP != "169.254.77.1/24" || cfg.Exits.VethContainerIP != "169.254.77.2/24" ||
 		cfg.Exits.DefaultHandshakeTimeoutSec != 180 ||
 		cfg.Exits.StatusStaleThreshold != 5*time.Minute {
 		t.Fatalf("unexpected exits defaults: %+v", cfg.Exits)

@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-# Hydrat host exit router (Scheme B: veth + fwmark).
+# Hydrat host exit router (Scheme B: veth + per-exit source address).
 #
 # Reads ${DATA_DIR:-./data}/exits/plan.json, reconciles host routing tables
 # 4401..5399 (exit id 1..999), veth pair veth-hy-h <-> veth-hy-c, nftables
 # table inet hydrat_exit and writes status.json / inventory.json atomically.
+#
+# The kernel strips the skb mark when a packet crosses the veth between
+# network namespaces, so exit traffic is identified on the host by its
+# per-exit source address 169.254.77.<2+id> instead of the fwmark: the agent
+# netns routes each marked exit through the shared veth with its own source
+# address, and the host nft prerouting chain restores the fwmark from that
+# source to select the exit's routing table.
 #
 # Idempotent. Must run in the host network namespace as root.
 set -Eeuo pipefail
@@ -27,8 +34,11 @@ HOST_RULE_PRIO_BASE=4400
 AGENT_RULE_PRIO=9999
 VETH_HOST="veth-hy-h"
 VETH_CONTAINER="veth-hy-c"
-VETH_HOST_IP="169.254.77.1/30"
-VETH_CONTAINER_IP="169.254.77.2/30"
+VETH_HOST_IP="169.254.77.1/24"
+VETH_CONTAINER_IP="169.254.77.2/24"
+# Exit id N owns source address <veth network>.<2+N>; the /24 host range
+# bounds the addressable exit ids at 252.
+MAX_SADDR_ID=252
 LOCK_FILE="${HYDRAT_EXIT_LOCK_FILE:-/run/lock/hydrat-exit-router.lock}"
 CONTAINER_NAME="${HYDRAT_CONTAINER:-}"
 # The controller container writes plan.json into EXITS_DIR as this uid:gid
@@ -239,6 +249,9 @@ configure_agent_netns() {
     || die "veth peer $VETH_CONTAINER did not appear in agent netns"
 
   nsenter -t "$AGENT_PID" -n ip link set dev "$VETH_CONTAINER" up
+  # Flush first: a stale address from an earlier subnet layout would keep its
+  # broadcast alias alive and make per-exit source addresses invalid.
+  nsenter -t "$AGENT_PID" -n ip -4 addr flush dev "$VETH_CONTAINER" 2>/dev/null || true
   nsenter -t "$AGENT_PID" -n ip addr replace "$VETH_CONTAINER_IP" dev "$VETH_CONTAINER"
   # The default route must go through the host-side veth address. An on-link
   # "default dev" route would make the agent ARP for every external address
@@ -254,6 +267,7 @@ configure_agent_netns() {
 }
 
 configure_host_veth() {
+  ip -4 addr flush dev "$VETH_HOST" 2>/dev/null || true
   ip addr replace "$VETH_HOST_IP" dev "$VETH_HOST"
   ip link set dev "$VETH_HOST" up
 
@@ -276,6 +290,13 @@ delete_rule_pref() {
   while ip rule del pref "$pref" 2>/dev/null; do
     :
   done
+}
+
+# exit_saddr prints the per-exit source address <veth network>.<2+id>.
+exit_saddr() {
+  local base="${VETH_CONTAINER_IP%%/*}"
+  base="${base%.*}"
+  printf '%s.%d\n' "$base" $((2 + $1))
 }
 
 reconcile_routes() {
@@ -314,15 +335,35 @@ reconcile_routes() {
     }
   ' | sort -un)
 
+  # Remove stale agent-side per-exit state for exits that are no longer
+  # active: fwmark rule, routed table and the per-exit source address.
+  while IFS= read -r pref; do
+    [[ -n "$pref" ]] || continue
+    id=$((pref - HOST_RULE_PRIO_BASE))
+    if [[ -z "${ACTIVE_IDS[$id]:-}" ]]; then
+      while nsenter -t "$AGENT_PID" -n ip rule del pref "$pref" 2>/dev/null; do
+        :
+      done
+      nsenter -t "$AGENT_PID" -n ip route flush table "$pref" 2>/dev/null || true
+      nsenter -t "$AGENT_PID" -n ip addr del "$(exit_saddr "$id")/24" \
+        dev "$VETH_CONTAINER" 2>/dev/null || true
+    fi
+  done < <(nsenter -t "$AGENT_PID" -n ip -o rule show 2>/dev/null | awk '
+    {
+      p = $1
+      sub(/:$/, "", p)
+      if (p ~ /^[0-9]+$/ && p + 0 >= 4401 && p + 0 <= 5399) print p
+    }
+  ')
+
   # Apply active exits.
-  local i
+  local i saddr agent_table agent_prio mark
   for i in "${!PLAN_IDS[@]}"; do
     id="${PLAN_IDS[$i]}"
     [[ -n "${ACTIVE_IDS[$id]:-}" ]] || continue
     local iface="${PLAN_IFACES[$i]}"
     table=$((HOST_TABLE_BASE + id))
     local prio=$((HOST_RULE_PRIO_BASE + id))
-    local mark
     mark=$(printf '0x%08X' $((MARK_BASE | id)))
 
     ip route flush table "$table" 2>/dev/null || true
@@ -338,16 +379,53 @@ reconcile_routes() {
 
     delete_rule_pref "$prio"
     ip rule add pref "$prio" fwmark "$mark/$HOST_MARK_MASK" lookup "$table"
+
+    # Agent-side identification. The fwmark is stripped when the packet
+    # crosses the veth, so this exit's traffic leaves with a dedicated source
+    # address; the host nft prerouting chain restores the mark from it.
+    if (( id > MAX_SADDR_ID )); then
+      log_warn "exit id=$id exceeds the per-exit source address pool (max $MAX_SADDR_ID); its traffic stays unidentifiable"
+      continue
+    fi
+    saddr="$(exit_saddr "$id")"
+    agent_table="$table"
+    agent_prio="$prio"
+    nsenter -t "$AGENT_PID" -n ip addr replace "$saddr/24" dev "$VETH_CONTAINER" \
+      || log_warn "failed to assign source address $saddr for exit id=$id"
+    while nsenter -t "$AGENT_PID" -n ip rule del pref "$agent_prio" 2>/dev/null; do
+      :
+    done
+    nsenter -t "$AGENT_PID" -n ip rule add pref "$agent_prio" fwmark "$mark" \
+      lookup "$agent_table"
+    nsenter -t "$AGENT_PID" -n ip route replace default \
+      via "${VETH_HOST_IP%%/*}" dev "$VETH_CONTAINER" src "$saddr" \
+      table "$agent_table"
   done
 }
 
 render_nftables() {
-  local tmp
+  local tmp mark id i
   tmp=$(mktemp /tmp/hydrat-exit-nft.XXXXXX)
-  if ! cat >"$tmp" <<'NFT'
+  {
+    cat <<'NFT'
 add table inet hydrat_exit
 flush table inet hydrat_exit
 table inet hydrat_exit {
+	chain prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+NFT
+    # Restore the exit fwmark from the per-exit source address: the kernel
+    # strips the agent-side mark when the packet crosses the veth.
+    for i in "${!PLAN_IDS[@]}"; do
+      id="${PLAN_IDS[$i]}"
+      [[ -n "${ACTIVE_IDS[$id]:-}" ]] || continue
+      (( id > MAX_SADDR_ID )) && continue
+      mark=$(printf '0x%08X' $((MARK_BASE | id)))
+      printf '\t\tiifname "%s" ip saddr %s meta mark set %s\n' \
+        "$VETH_HOST" "$(exit_saddr "$id")" "$mark"
+    done
+    cat <<'NFT'
+	}
 	chain forward {
 		type filter hook forward priority filter; policy accept;
 		tcp flags syn tcp option maxseg size set rt mtu
@@ -361,10 +439,10 @@ table inet hydrat_exit {
 	}
 }
 NFT
-  then
+  } >"$tmp" || {
     rm -f "$tmp"
     die "failed to write nftables script"
-  fi
+  }
   if ! nft -f "$tmp"; then
     rm -f "$tmp"
     die "failed to apply inet hydrat_exit nftables table"

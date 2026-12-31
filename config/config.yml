@@ -140,7 +140,8 @@ exits:
   agent_rule_prio: 9999
   veth_host: veth-hy-h
   veth_container: veth-hy-c
-  veth_host_ip: 169.254.77.1/30
-  veth_container_ip: 169.254.77.2/30
+  # /24 carries one source address per exit id: 169.254.77.<2+id>.
+  veth_host_ip: 169.254.77.1/24
+  veth_container_ip: 169.254.77.2/24
   default_handshake_timeout_sec: 180
   status_stale_threshold: 5m
