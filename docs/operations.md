@@ -287,6 +287,53 @@ production audit намеренно не создаёт искусственны
 отсутствие строк `draining` или `retired` является допустимым результатом, а
 forced transition покрывается store/controller tests.
 
+## Выходы через интерфейсы хоста
+
+Выходы типа `iface` — хостовые интерфейсы (WG/AWG/TUN), участвующие в общем пуле
+маршрутов. Реестр хранится в таблице SQLite `exits`; controller атомарно
+(через `tmp + rename`) пишет `DATA_DIR/exits/plan.json`. Хостовый скрипт
+`scripts/hydrat-exit-router.sh` (systemd oneshot + timer 30s + watcher по
+`docker events start`) идемпотентно применяет план и атомарно пишет
+`status.json`/`inventory.json`. Установка хостовой части —
+[exits-install.md](exits-install.md), использование — [exits.md](exits.md).
+
+Каталог `exits` создаёт скрипт от root и передаёт его контроллеру через `chown`
+под `HYDRAT_EXITS_UID/GID` (по умолчанию 10001:10001 — пользователь controller в
+Compose); юнит exit-router должен сохранять `CAP_CHOWN` и ambient
+`CAP_DAC_OVERRIDE`. Повторяющиеся ошибки синхронизации плана в журнале
+controller агрегируются раз в минуту (`suppressed`); восстановившаяся
+синхронизация логируется как `outcome=applied`.
+
+Ядро срезает `skb->mark` при пересечении veth между network namespaces, поэтому
+выход идентифицируется на хосте по source-адресу `169.254.77.<2+id>` (per-exit
+адрес в netns агента), а nft-цепочка `prerouting` таблицы `inet hydrat_exit`
+восстанавливает fwmark из этого адреса. Это важно при отладке: маркированные
+пакеты, пришедшие на `veth-hy-h` без ожидаемого saddr, в таблицы `44NN` не
+попадают.
+
+Exit-монитор controller опрашивает `status.json` каждые 10 секунд; возраст
+сводки больше `exits.status_stale_threshold` (5m) означает `status_stale` —
+квалификация снимается, но hard-failure evidence не создаётся. Для WG/AWG
+превышение возраста handshake и падение carrier/operstate публикуют hard
+failure (дедлайн 10s) и немедленно выводят выход из пула. Неквалифицированные
+выходы не учитываются в покрытии readiness: клиенту по-прежнему нужны основные
+и резервные маршруты TCP и UDP.
+
+Резервные пары, ссылающиеся на exit-кандидатов, в `route_reserve_mappings` не
+персистятся (exit-кандидаты живут вне inventory); их покрывает emergency
+selection при hard failure.
+
+Резервное копирование: таблица `exits` входит в стандартный backup SQLite;
+`DATA_DIR/exits/*.json` восстановимы (план перезапишется controller'ом, статусы
+— хостовым скриптом) и в backup не включаются.
+
+Диагностика: `journalctl -u hydrat-exit-router.service` (итог reconcile —
+`applied plan generation=N`), `status.json` (состояние линков, handshake,
+endpoint), журнал controller (строки `exit plan sync`), панель — причина отказа
+у выхода. Liveness-пробы считаются пройденными также при WAF-отказах 403/429
+(доказательство достижимости маршрута); пригодность сервиса по-прежнему
+определяется обязательными гейтами.
+
 ## Среды выполнения probe
 
 Agent владеет отдельными Xray-процессами для background qualification и

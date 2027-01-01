@@ -423,6 +423,34 @@ challenger должен быть минимум на 15% лучше худшег
 
 [Доступ к .onion](onion.md) использует отдельные Tor-маршруты и локальную таблицу виртуальных адресов.
 
+## Host interface exits
+
+Выход `iface` — сетевой интерфейс, поднятый на хосте (WG/AWG/TUN), и член того же
+пула размещения, что VLESS и Tor. Контейнеры не получают ни хостовых
+интерфейсов, ни `privileged`: трафик выходит через veth-пару
+`veth-hy-h`/`veth-hy-c` (link-local `169.254.77.0/24`).
+
+Ключевое ограничение ядра: `skb->mark` срезается при пересечении veth между
+network namespaces, поэтому fwmark не может быть идентификатором выхода на
+хосте. Вместо этого в netns агента каждому выходу id N соответствует точное
+правило `fwmark 0x485900NN` и маршрут `default via 169.254.77.1 dev veth-hy-c
+src 169.254.77.<2+N>`; хостовая nft-цепочка `prerouting` таблицы `inet
+hydrat_exit` восстанавливает метку из source-адреса, после чего срабатывает
+`ip rule priority 44NN` → таблица `44NN` (`blackhole default` как fail-closed
+запасной путь + `default dev <iface>`), а `postrouting` masquerade-ит
+маркированный трафик на адрес интерфейса. Хостовый скрипт
+`scripts/hydrat-exit-router.sh` идемпотентно reconciles план и состояние
+(`plan.json` → `status.json`/`inventory.json`).
+
+Квалификация идентична VLESS: full probe (liveness с терпимостью к WAF-отказам
+403/429, обязательные сервисные гейты, MTProto, скорость, QUIC) плюс один retry
+на холодный handshake для WG/AWG. Readiness-гейты и планировщик принимают
+`ProtocolInterface` наравне с VLESS (`scheduler.CanServeUDP`): iface-выходы
+обслуживают и UDP-пул после UDP-квалификации. Reserve-пары с exit-кандидатами
+не персистятся — их покрывает emergency selection; hard failure линка
+(carrier/handshake timeout) публикуется монитором и немедленно меняет
+назначения. [Использование](exits.md) · [Установка](exits-install.md).
+
 ## I2P
 
 Необязательный i2pd изолирован от обычного пула маршрутов. Разрешения применённого плана управляют DNS и отдельным SOCKS-мостом; отзыв разрешения закрывает только I2P-соединения клиента. Приватный supervisor запускает процесс по запросу и останавливает после простоя, не используя Docker socket. [Управление, адресная книга и ограничения](i2p.md).
