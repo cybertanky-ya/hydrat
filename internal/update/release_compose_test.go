@@ -19,7 +19,7 @@ printf '%s\n' "$*" >> "$HYDRAT_TEST_DOCKER_LOG"
 case " $* " in
   *" ps -q gateway "*) printf '%s\n' test-gateway ;;
   " inspect --format {{.Image}} test-gateway ") printf '%s\n' "$HYDRAT_TEST_OFFICIAL_DIGEST" ;;
-  *" image inspect "*) printf 'ghcr.io/only-hydrat/hydrat@%s\n' "$HYDRAT_TEST_OFFICIAL_DIGEST" ;;
+  *" image inspect "*) printf 'ghcr.io/cybertanky-ya/hydrat@%s\n' "$HYDRAT_TEST_OFFICIAL_DIGEST" ;;
   *" /bin/cat ghcr.io/"*" /usr/local/share/hydrat/release/docker-compose.yml ") printf '# new compose\n' ;;
   *" /bin/cat "*" /usr/local/share/hydrat/release/docker-compose.yml ") printf '# old compose\n' ;;
   *" /bin/cat "*" /usr/local/share/hydrat/release/docker-compose.updates.yml ") printf '# stable override\n' ;;

@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 const (

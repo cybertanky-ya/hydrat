@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 )
 
 // ConfigureFlowControl must run before the adapter is shared with workers.

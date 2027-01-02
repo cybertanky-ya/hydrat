@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/proberuntime"
-	"github.com/only-hydrat/hydrat/internal/probetimeout"
-	"github.com/only-hydrat/hydrat/internal/torpool"
-	"github.com/only-hydrat/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/proberuntime"
+	"github.com/cybertanky-ya/hydrat/internal/probetimeout"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
 )
 
 type Client struct {

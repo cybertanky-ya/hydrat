@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/only-hydrat/hydrat/internal/exitplan"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // ExitPlanWriter synchronises the controller exits registry with the host

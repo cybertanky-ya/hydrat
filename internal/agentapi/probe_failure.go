@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 // ProbeDiagnostics contains only bounded operational metadata, never raw errors

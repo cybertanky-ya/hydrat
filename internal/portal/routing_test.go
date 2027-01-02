@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
 )
 
 type fakeRoutingProvider struct {

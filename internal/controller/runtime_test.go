@@ -16,15 +16,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/probe"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/wireguard"
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/probe"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
 )
 
 func TestRuntimeClientLifecycleEnqueuesPlacement(t *testing.T) {

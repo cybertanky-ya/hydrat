@@ -6,8 +6,8 @@
   <img src="assets/logo.png" alt="Hydrat" width="440" />
 </p>
 <p align="center">
-  <a href="https://github.com/only-hydrat/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/only-hydrat/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
-  <a href="https://github.com/only-hydrat/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/only-hydrat/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="Версия шлюза" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cybertanky-ya/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/cybertanky-ya/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="Версия шлюза" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="Лицензия MIT" /></a>
 </p>
 
@@ -28,15 +28,15 @@ Hydrat проверяет VLESS-подписки и Tor-мосты, выбира
 
 | Платформа | Скачать | Установка |
 | --- | --- | --- |
-| Android 10+ · arm64 | [APK](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [Инструкция](app/android/README.md) |
-| Windows 10/11 · x64 | [MSI](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [Инструкция](app/native/cmd/windows/README.md) |
-| Debian и Ubuntu · amd64 | [DEB](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [Инструкция](app/linux/README.md) |
+| Android 10+ · arm64 | [APK](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [Инструкция](app/android/README.md) |
+| Windows 10/11 · x64 | [MSI](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [Инструкция](app/native/cmd/windows/README.md) |
+| Debian и Ubuntu · amd64 | [DEB](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [Инструкция](app/linux/README.md) |
 
 На Android VPN можно включать из шторки, на Windows и Debian — через значок рядом с часами. Язык выбирается в настройках приложения. Доступны русский, английский и упрощённый китайский.
 
 Откройте **Настройки → Обновления**, чтобы проверить версию. Если доступно обновление, Hydrat предложит установщик для вашей системы. Установка выполняется вручную.
 
-[Android 0.1.5 и контрольная сумма](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.3)
+[Android 0.1.5 и контрольная сумма](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.3)
 
 ## Возможности
 
@@ -56,7 +56,7 @@ Hydrat проверяет VLESS-подписки и Tor-мосты, выбира
 ### 1. Скачайте проект
 
 ```sh
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 cp .env.example .env
 ```
@@ -80,7 +80,7 @@ PORTAL_PORT=8088
 docker compose up -d
 ```
 
-Compose загрузит `ghcr.io/only-hydrat/hydrat:1.2.3`. Другую версию можно выбрать через `HYDRAT_IMAGE` в `.env`.
+Compose загрузит `ghcr.io/cybertanky-ya/hydrat:1.2.3`. Другую версию можно выбрать через `HYDRAT_IMAGE` в `.env`.
 
 ### 4. Откройте панель
 
@@ -129,7 +129,7 @@ docker compose -f docker-compose.yml -f docker-compose.i2p.yml up -d
 
 В разделе «Система» можно установить новый релиз Hydrat, если подключена [служба обновлений](updates/README.md). Образ включает Xray и Tor.
 
-При ручном обновлении возьмите Compose-файлы и скрипты из [выбранного релиза](https://github.com/only-hydrat/hydrat/releases). Сверьте изменения конфигурации и сохраните свои `.env`, overrides и пути данных. Укажите версию из того же релиза в `HYDRAT_IMAGE`, а при использовании I2P также в `HYDRAT_I2P_IMAGE`.
+При ручном обновлении возьмите Compose-файлы и скрипты из [выбранного релиза](https://github.com/cybertanky-ya/hydrat/releases). Сверьте изменения конфигурации и сохраните свои `.env`, overrides и пути данных. Укажите версию из того же релиза в `HYDRAT_IMAGE`, а при использовании I2P также в `HYDRAT_I2P_IMAGE`.
 
 ```sh
 docker compose pull
@@ -183,7 +183,7 @@ sudo tail -F "${DATA_DIR:-./data}/logs/gateway/gateway-current.log" \
 - [Доступ к .onion](docs/onion.md) · [Доступ к I2P](docs/i2p.md)
 - [Выходы через интерфейсы хоста](docs/exits.md) · [Установка](docs/exits-install.md)
 - [Безопасность и сообщение об уязвимости](SECURITY.md)
-- [Релизы и история изменений](https://github.com/only-hydrat/hydrat/releases)
+- [Релизы и история изменений](https://github.com/cybertanky-ya/hydrat/releases)
 
 ## Разработка
 
@@ -200,7 +200,7 @@ go test ./...
 node --test internal/portal/web_app_test.mjs
 ```
 
-Нашли ошибку или хотите предложить изменение — [откройте issue](https://github.com/only-hydrat/hydrat/issues). Перед PR прочитайте [правила участия](CONTRIBUTING.md) и [кодекс поведения](CODE_OF_CONDUCT.md).
+Нашли ошибку или хотите предложить изменение — [откройте issue](https://github.com/cybertanky-ya/hydrat/issues). Перед PR прочитайте [правила участия](CONTRIBUTING.md) и [кодекс поведения](CODE_OF_CONDUCT.md).
 
 ## Лицензия
 

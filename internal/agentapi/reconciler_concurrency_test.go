@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 )
 
 func TestConcurrentPlanHTTPRequestsSerializeWholeReconcileTransaction(t *testing.T) {

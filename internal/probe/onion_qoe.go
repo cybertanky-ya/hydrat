@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 // MeasureOnion shares the ordinary QoE transport and diagnostics. Requests use

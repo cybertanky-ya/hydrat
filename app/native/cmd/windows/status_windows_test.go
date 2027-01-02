@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/device"
 )
 
 func TestConnectionState(t *testing.T) {

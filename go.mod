@@ -1,4 +1,4 @@
-module github.com/only-hydrat/hydrat
+module github.com/cybertanky-ya/hydrat
 
 go 1.26.5
 

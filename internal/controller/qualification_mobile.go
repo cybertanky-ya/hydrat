@@ -8,9 +8,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/tournament"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/tournament"
 )
 
 const (

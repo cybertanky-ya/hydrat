@@ -2,7 +2,7 @@ package xrayapi
 
 import (
 	"encoding/json"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 	"os"
 	"strconv"
 	"testing"

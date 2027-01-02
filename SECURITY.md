@@ -23,7 +23,7 @@
 Если вы обнаружили уязвимость безопасности в Hydrat:
 
 1. **Не создавайте публичный Issue** с описанием уязвимости или эксплойта.
-2. Отправьте отчёт через [GitHub Security Advisory](https://github.com/only-hydrat/hydrat/security/advisories/new) или по электронной почте мейнтейнеру проекта: only_hydrat@proton.me.
+2. Отправьте отчёт через [GitHub Security Advisory](https://github.com/cybertanky-ya/hydrat/security/advisories/new).
 3. В отчёте укажите:
    - Описание проблемы и потенциальное воздействие;
    - Шаги для воспроизведения или PoC (Proof of Concept);

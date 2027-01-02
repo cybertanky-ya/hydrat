@@ -9,7 +9,7 @@ import (
 	"github.com/quic-go/quic-go"
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/only-hydrat/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
 )
 
 const (

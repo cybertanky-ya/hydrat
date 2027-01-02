@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 type CandidateStatus string

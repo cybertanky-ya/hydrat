@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/config"
+	"github.com/cybertanky-ya/hydrat/internal/config"
 )
 
 func TestCheckRejectsUnsupportedRunningLayout(t *testing.T) {

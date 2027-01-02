@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func (store *Store) ImportSources(ctx context.Context, items []sources.PreviewItem) (ImportResult, error) {

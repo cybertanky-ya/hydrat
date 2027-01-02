@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
 )
 
 func TestQualityChallengersGetProofSlotsWithoutDisplacingCriticalRoutes(t *testing.T) {

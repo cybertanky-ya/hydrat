@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/device"
-	"github.com/only-hydrat/hydrat/internal/xrayconfig"
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/xrayconfig"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 )
 
 func TestEmbeddedDeviceStartsWithRealTUN(t *testing.T) {

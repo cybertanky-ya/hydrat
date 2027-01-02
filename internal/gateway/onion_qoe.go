@@ -2,8 +2,8 @@ package gateway
 
 import (
 	"context"
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 // ConfigureOnionQoE binds measurements to the serving manager, not the isolated

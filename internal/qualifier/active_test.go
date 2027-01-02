@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/health"
 )
 
 func TestActiveVLESSKeepsCandidateToProbeSlotMapping(t *testing.T) {

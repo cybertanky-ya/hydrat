@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	repository    = "ghcr.io/only-hydrat/hydrat"
-	latestRelease = "https://api.github.com/repos/only-hydrat/hydrat/releases/latest"
+	repository    = "ghcr.io/cybertanky-ya/hydrat"
+	latestRelease = "https://api.github.com/repos/cybertanky-ya/hydrat/releases/latest"
 )
 
 var (

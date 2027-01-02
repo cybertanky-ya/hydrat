@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/torpool"
-	"github.com/only-hydrat/hydrat/internal/tournament"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/tournament"
 )
 
 func (service QualificationService) RepairRuntimeProfiles(

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func TestPolicyExcludedCandidateIsNotReportedAsWaitingForProbe(t *testing.T) {

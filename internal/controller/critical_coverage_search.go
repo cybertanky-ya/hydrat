@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
 )
 
 func criticalCoverageRequirements(clients []scheduler.Client) []string {

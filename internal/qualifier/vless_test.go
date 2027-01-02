@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/probexray"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/probexray"
 )
 
 func TestVLESSQualifierUsesFourPersistentSlotsAndServiceGates(t *testing.T) {

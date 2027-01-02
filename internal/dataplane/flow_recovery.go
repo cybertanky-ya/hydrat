@@ -8,7 +8,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 )
 
 // FlowRecovery is emitted only for a confirmed failure with an applied TCP

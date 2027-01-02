@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func TestObservationBatchReservationIsAtomicAndStageIndependent(t *testing.T) {

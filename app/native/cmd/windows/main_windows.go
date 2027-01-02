@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"github.com/lxn/walk"
-	"github.com/only-hydrat/hydrat/app/native/xraycore"
-	"github.com/only-hydrat/hydrat/internal/device"
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/app/native/xraycore"
+	"github.com/cybertanky-ya/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 	"golang.org/x/sys/windows"
 )
 

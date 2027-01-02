@@ -24,7 +24,7 @@ Community contributions are welcome. Please read this guide before submitting ch
 Clone the repository and download dependencies:
 
 ```bash
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 go mod download
 ```

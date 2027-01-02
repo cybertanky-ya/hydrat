@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 // SourceForRefresh reads the payload and its device override from one snapshot.

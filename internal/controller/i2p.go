@@ -6,8 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // I2P is an optional local service, never a candidate for ordinary egress.

@@ -13,9 +13,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/proberuntime"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/proberuntime"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func TestFullTimeoutKeepsMeasurementStage(t *testing.T) {

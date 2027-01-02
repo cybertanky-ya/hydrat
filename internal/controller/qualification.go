@@ -7,13 +7,13 @@ import (
 	"sort"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/qualifier"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/torpool"
-	"github.com/only-hydrat/hydrat/internal/tournament"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/qualifier"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/tournament"
 )
 
 type VLESSQualifier interface {

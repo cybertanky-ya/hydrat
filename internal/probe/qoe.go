@@ -21,9 +21,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
 )
 
 const (

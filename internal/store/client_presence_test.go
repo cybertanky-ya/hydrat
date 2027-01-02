@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
 )
 
 func TestPeerActivityDoesNotReviveOnServerTXOrKeepalive(t *testing.T) {

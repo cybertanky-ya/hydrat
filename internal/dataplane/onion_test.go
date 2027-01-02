@@ -1,7 +1,7 @@
 package dataplane
 
 import (
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 	"path/filepath"
 	"testing"
 )

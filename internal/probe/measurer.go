@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
 )
 
 type Measurer struct {

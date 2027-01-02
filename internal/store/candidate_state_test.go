@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func TestCandidateProbeCandidateIndexMigrationV16RepairsProductionLookup(t *testing.T) {

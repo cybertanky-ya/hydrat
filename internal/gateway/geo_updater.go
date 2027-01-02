@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
 )
 
 type GeoUpdaterConfig struct {

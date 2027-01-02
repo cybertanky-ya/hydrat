@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/probetimeout"
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/probetimeout"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 func TestQoEDefaultsMatchApprovedPolicy(t *testing.T) {

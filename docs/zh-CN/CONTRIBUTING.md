@@ -24,7 +24,7 @@
 克隆仓库并下载依赖：
 
 ```bash
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 go mod download
 ```

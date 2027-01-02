@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
 )
 
 var ErrExitNotFound = errors.New("exit not found")

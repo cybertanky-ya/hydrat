@@ -8,7 +8,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/only-hydrat/hydrat/internal/update"
+	"github.com/cybertanky-ya/hydrat/internal/update"
 )
 
 func runUpdater(args []string) error {

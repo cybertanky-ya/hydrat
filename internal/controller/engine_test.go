@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/torpool"
-	"github.com/only-hydrat/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
 )
 
 func TestEngineUnchangedPlanDoesNotWriteApplyOrIncrementAcrossRestart(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
 )
 
 const defaultSysClassNet = "/sys/class/net"

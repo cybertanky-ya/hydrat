@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"sync/atomic"
 
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 	_ "modernc.org/sqlite"
 )
 

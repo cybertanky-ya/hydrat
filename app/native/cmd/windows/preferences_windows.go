@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/only-hydrat/hydrat/app/native/xraycore"
-	"github.com/only-hydrat/hydrat/internal/device"
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/app/native/xraycore"
+	"github.com/cybertanky-ya/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
 )
 
 type connectionPreferences struct {

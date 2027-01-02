@@ -5,10 +5,10 @@ import (
 	"sort"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // A manual exclusion may intentionally make a complete reserve cover

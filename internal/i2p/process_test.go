@@ -2,7 +2,7 @@ package i2p
 
 import (
 	"context"
-	"github.com/only-hydrat/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
 	"io"
 	"net"
 	"net/http"

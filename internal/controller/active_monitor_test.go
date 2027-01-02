@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/qualifier"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/qualifier"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // Simulate reservation of unsequenced test observations. The live path

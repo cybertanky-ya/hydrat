@@ -8,7 +8,7 @@ import (
 
 	"github.com/lxn/walk"
 	ui "github.com/lxn/walk/declarative"
-	"github.com/only-hydrat/hydrat/internal/i18n"
+	"github.com/cybertanky-ya/hydrat/internal/i18n"
 	"golang.org/x/sys/windows"
 )
 

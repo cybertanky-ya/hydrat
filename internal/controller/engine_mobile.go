@@ -4,8 +4,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // WithMobileRoutes reuses the durable pool while requiring a fresh proof

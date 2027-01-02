@@ -5,11 +5,11 @@ import (
 	"errors"
 	"log"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/controller"
-	"github.com/only-hydrat/hydrat/internal/exitplan"
-	"github.com/only-hydrat/hydrat/internal/portal"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/controller"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/portal"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // controllerExitManager adapts the controller exits registry, exit monitor,

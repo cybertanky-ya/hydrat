@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 type ManualReassigner struct {

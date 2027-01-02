@@ -6,8 +6,8 @@
   <img src="../../assets/logo.png" alt="Hydrat" width="440" />
 </p>
 <p align="center">
-  <a href="https://github.com/only-hydrat/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/only-hydrat/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
-  <a href="https://github.com/only-hydrat/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/only-hydrat/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="Gateway version" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cybertanky-ya/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/cybertanky-ya/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="Gateway version" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT license" /></a>
 </p>
 
@@ -28,15 +28,15 @@ Install Hydrat, add sources under **Подключения** (Connections), and 
 
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Android 10+ · arm64 | [APK](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [Guide](../../app/android/README.md) |
-| Windows 10/11 · x64 | [MSI](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [Guide](../../app/native/cmd/windows/README.md) |
-| Debian and Ubuntu · amd64 | [DEB](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [Guide](../../app/linux/README.md) |
+| Android 10+ · arm64 | [APK](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [Guide](../../app/android/README.md) |
+| Windows 10/11 · x64 | [MSI](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [Guide](../../app/native/cmd/windows/README.md) |
+| Debian and Ubuntu · amd64 | [DEB](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [Guide](../../app/linux/README.md) |
 
 Control the VPN from Quick Settings on Android or the system tray on Windows and Debian. The app settings offer Russian, English, and Simplified Chinese.
 
 Open **Settings → Updates** to check your version. When an update is available, Hydrat offers a download for your platform. Install it manually.
 
-[Android 0.1.5 and checksum](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.3)
+[Android 0.1.5 and checksum](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.3)
 
 ## Features
 
@@ -55,7 +55,7 @@ You need Linux, Docker Engine with Compose v2, access to `/dev/net/tun`, and inb
 ### 1. Download the project
 
 ```sh
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 cp .env.example .env
 ```
@@ -79,7 +79,7 @@ If you change the external UDP port, set it in both `WIREGUARD_PORT` and `WIREGU
 docker compose up -d
 ```
 
-Compose downloads `ghcr.io/only-hydrat/hydrat:1.2.3`. To choose another version, set `HYDRAT_IMAGE` in `.env`.
+Compose downloads `ghcr.io/cybertanky-ya/hydrat:1.2.3`. To choose another version, set `HYDRAT_IMAGE` in `.env`.
 
 ### 4. Open the panel
 
@@ -126,7 +126,7 @@ Back up `.env`, your configuration, and data before updating. See the [operation
 
 Install a new Hydrat release from the System page once you have configured the [host updater](../../updates/README.md). The image includes Xray and Tor.
 
-For a manual update, use the Compose files and scripts from the [chosen release](https://github.com/only-hydrat/hydrat/releases). Review configuration changes and keep your `.env`, overrides, and data paths. Set `HYDRAT_IMAGE` to the version of that release. If you use I2P, also set the matching `HYDRAT_I2P_IMAGE`.
+For a manual update, use the Compose files and scripts from the [chosen release](https://github.com/cybertanky-ya/hydrat/releases). Review configuration changes and keep your `.env`, overrides, and data paths. Set `HYDRAT_IMAGE` to the version of that release. If you use I2P, also set the matching `HYDRAT_I2P_IMAGE`.
 
 ```sh
 docker compose pull
@@ -179,7 +179,7 @@ Screenshots use demonstration client names, subscriptions, and routes.
 - [Operations, API, and backups](operations.md)
 - [.onion access](onion.md) · [I2P access](i2p.md)
 - [Security and vulnerability reporting](SECURITY.md)
-- [Releases and changelog](https://github.com/only-hydrat/hydrat/releases)
+- [Releases and changelog](https://github.com/cybertanky-ya/hydrat/releases)
 
 ## Development
 
@@ -196,7 +196,7 @@ go test ./...
 node --test internal/portal/web_app_test.mjs
 ```
 
-Found a bug or have a suggestion? [Open an issue](https://github.com/only-hydrat/hydrat/issues). Before submitting a PR, read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
+Found a bug or have a suggestion? [Open an issue](https://github.com/cybertanky-ya/hydrat/issues). Before submitting a PR, read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

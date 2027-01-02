@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
 )
 
 var ErrStaleEpoch = errors.New("stale probe Xray epoch")

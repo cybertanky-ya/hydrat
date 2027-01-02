@@ -3,12 +3,12 @@ package controller
 import (
 	"context"
 	"encoding/json"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/torpool"
-	"github.com/only-hydrat/hydrat/internal/xrayconfig"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/xrayconfig"
 	"sort"
 	"time"
 )

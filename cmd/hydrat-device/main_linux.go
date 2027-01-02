@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/only-hydrat/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/device"
 )
 
 const maxInput = 4 * 1024 * 1024

@@ -23,7 +23,7 @@ Hydrat 团队高度重视网关安全、用户隐私和流量隔离。
 如果你在 Hydrat 中发现安全漏洞：
 
 1. **不要创建公开 Issue** 来描述漏洞或利用方法。
-2. 请通过 [GitHub Security Advisory](https://github.com/only-hydrat/hydrat/security/advisories/new) 提交报告，或发送邮件至维护者 only_hydrat@proton.me。
+2. 请通过 [GitHub Security Advisory](https://github.com/cybertanky-ya/hydrat/security/advisories/new) 提交报告。
 3. 报告中应包含：
    - 问题说明及潜在影响；
    - 复现步骤或概念验证；

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
 )
 
 type ClientRecord struct {

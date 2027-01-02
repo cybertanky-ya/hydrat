@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/wireguard"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/wireguard"
 )
 
 func TestRoutingBatchMatchesSingleCandidate(t *testing.T) {

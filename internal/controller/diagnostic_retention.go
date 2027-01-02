@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 type DiagnosticRetention struct {

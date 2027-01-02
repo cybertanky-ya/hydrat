@@ -43,17 +43,17 @@ install -Dm 0644 "$packaging/hydrat-app.desktop" "$package/usr/share/application
 install -m 0755 "$packaging/postinst" "$packaging/prerm" "$packaging/postrm" "$package/DEBIAN/"
 
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go -C "$native" build -trimpath -buildvcs=false \
-    -ldflags "-s -w -X github.com/only-hydrat/hydrat/internal/appupdate.version=$version" -o "$app/hydrat-service" ./cmd/linux
+    -ldflags "-s -w -X github.com/cybertanky-ya/hydrat/internal/appupdate.version=$version" -o "$app/hydrat-service" ./cmd/linux
 cat > "$package/DEBIAN/control" <<CONTROL
 Package: hydrat-app
 Version: $version
 Section: net
 Priority: optional
 Architecture: amd64
-Maintainer: Hydrat <only-hydrat@users.noreply.github.com>
+Maintainer: Hydrat <cybertanky-ya@users.noreply.github.com>
 Installed-Size: $(du -sk "$package" | cut -f1)
 Depends: adduser, init-system-helpers, systemd, systemd-resolved, polkitd, iproute2, nftables, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-ayatanaappindicator3-0.1, ca-certificates, libc6 (>= 2.34), zlib1g
-Homepage: https://github.com/only-hydrat/hydrat
+Homepage: https://github.com/cybertanky-ya/hydrat
 Description: Hydrat desktop VPN client
  GTK desktop client and local system VPN service with automatic VLESS and Tor
  route selection.

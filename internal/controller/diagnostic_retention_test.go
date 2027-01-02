@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func TestDiagnosticRetentionRunsBatchesUntilExactCutoffIsEmpty(t *testing.T) {

@@ -22,10 +22,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/probexray"
-	"github.com/only-hydrat/hydrat/internal/socks5"
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
-	"github.com/only-hydrat/hydrat/internal/xrayconfig"
+	"github.com/cybertanky-ya/hydrat/internal/probexray"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/internal/xrayconfig"
 )
 
 const (

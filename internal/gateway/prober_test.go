@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/probe"
-	"github.com/only-hydrat/hydrat/internal/proberuntime"
-	"github.com/only-hydrat/hydrat/internal/probexray"
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/probe"
+	"github.com/cybertanky-ya/hydrat/internal/proberuntime"
+	"github.com/cybertanky-ya/hydrat/internal/probexray"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func TestVLESSQoEUsesDedicatedPrioritySlot(t *testing.T) {

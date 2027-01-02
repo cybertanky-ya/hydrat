@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/failoverbudget"
-	"github.com/only-hydrat/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/failoverbudget"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
 )
 
 func (engine *Engine) NormalizeActiveCriticalRoutes(

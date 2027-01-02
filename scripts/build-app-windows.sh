@@ -44,7 +44,7 @@ go run "$root/scripts/windows-icon.go" "$bundle/icon.png" "$bundle/hydrat.ico"
 go -C "$native" run github.com/akavel/rsrc@v0.10.2 -arch amd64 \
     -manifest "$source/Hydrat.manifest" -ico "$bundle/hydrat.ico" -o "$build/Hydrat_windows_amd64.syso"
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go -C "$native" build \
-    -trimpath -buildvcs=false -ldflags "-H=windowsgui -s -w -X github.com/only-hydrat/hydrat/internal/appupdate.version=$version" \
+    -trimpath -buildvcs=false -ldflags "-H=windowsgui -s -w -X github.com/cybertanky-ya/hydrat/internal/appupdate.version=$version" \
     -o "$bundle/Hydrat.exe" "./${build##*/}"
 
 mkdir -p "$(dirname -- "$output")"

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 )
 
 func TestRecoveryUnsupportedGatewayStillAppliesReplacement(t *testing.T) {

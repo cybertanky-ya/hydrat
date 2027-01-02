@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 // RouteRecovery is debt for a confirmed failure of an actually applied primary,

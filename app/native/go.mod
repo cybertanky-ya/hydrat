@@ -1,10 +1,10 @@
-module github.com/only-hydrat/hydrat/app/native
+module github.com/cybertanky-ya/hydrat/app/native
 
 go 1.27.1
 
 require (
 	github.com/lxn/walk v0.0.0-20210112085537-c389da54e794
-	github.com/only-hydrat/hydrat v0.0.0-00010101000000-000000000000
+	github.com/cybertanky-ya/hydrat v0.0.0-00010101000000-000000000000
 	github.com/xtls/xray-core v0.0.0
 	golang.org/x/sys v0.49.0
 	google.golang.org/grpc v1.85.0
@@ -73,7 +73,7 @@ require (
 	modernc.org/sqlite v1.54.0 // indirect
 )
 
-replace github.com/only-hydrat/hydrat => ../..
+replace github.com/cybertanky-ya/hydrat => ../..
 
 replace github.com/xtls/xray-core => ./.xray
 

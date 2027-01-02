@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 func TestQoETimeoutReportsTLSBeforeHeaders(t *testing.T) {

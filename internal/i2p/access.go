@@ -2,7 +2,7 @@ package i2p
 
 import (
 	"context"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 	"io"
 	"net/netip"
 	"time"

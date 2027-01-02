@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
 )
 
 func TestMissingReserveProofIsNotSearchBudgetExhaustion(t *testing.T) {

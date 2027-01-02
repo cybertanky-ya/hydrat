@@ -12,7 +12,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/device"
 )
 
 const defaultSocket = "/run/hydrat-app/control.sock"

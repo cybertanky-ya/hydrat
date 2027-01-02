@@ -12,8 +12,8 @@ import (
 	"net"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/socks5"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/socks5"
 )
 
 // Keep the endpoint and both transport identities fixed across candidates so

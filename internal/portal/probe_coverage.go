@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/agentapi"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/agentapi"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func (server *Server) policyExclusions(ctx context.Context) (map[string]string, error) {

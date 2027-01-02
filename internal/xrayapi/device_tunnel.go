@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"path/filepath"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 )
 
 const (

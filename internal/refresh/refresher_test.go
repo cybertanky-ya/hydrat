@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/secretbox"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/xrayconfig"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/xrayconfig"
 )
 
 func TestPublicRefreshImportsWholeFeedOrKeepsLastSnapshot(t *testing.T) {

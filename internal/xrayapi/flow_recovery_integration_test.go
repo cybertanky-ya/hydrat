@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 )
 
 func TestPinnedXrayRecoversOnlyFailedClientPreexistingTCP(t *testing.T) {

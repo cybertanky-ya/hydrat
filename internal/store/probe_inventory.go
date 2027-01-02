@@ -7,7 +7,7 @@ import (
 	"errors"
 	"log"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 // EgressIndex caches only the policy decision, never decrypted credentials.

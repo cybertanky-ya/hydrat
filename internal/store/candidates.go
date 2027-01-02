@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 // Compare in the publication transaction. A fingerprint alone does not cover

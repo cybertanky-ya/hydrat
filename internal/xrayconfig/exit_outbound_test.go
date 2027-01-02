@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
 )
 
 func TestInterfaceExitOutboundJSON(t *testing.T) {

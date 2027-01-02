@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/xrayapi"
+	"github.com/cybertanky-ya/hydrat/internal/xrayapi"
 )
 
 const (

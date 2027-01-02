@@ -6,9 +6,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/proberuntime"
-	"github.com/only-hydrat/hydrat/internal/store"
-	"github.com/only-hydrat/hydrat/internal/tournament"
+	"github.com/cybertanky-ya/hydrat/internal/proberuntime"
+	"github.com/cybertanky-ya/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/tournament"
 )
 
 // Only spend unused admission slots. Never compete with promotions, UDP

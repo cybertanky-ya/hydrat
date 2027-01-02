@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/scheduler"
-	"github.com/only-hydrat/hydrat/internal/sources"
-	"github.com/only-hydrat/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/scheduler"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
 )
 
 func TestEngineStartupReplacesMissingTorProfile(t *testing.T) {

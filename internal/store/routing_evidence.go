@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/qoe"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 var ErrCandidateEvidenceChanged = errors.New("candidate routing evidence changed")

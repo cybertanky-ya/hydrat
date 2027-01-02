@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/config"
+	"github.com/cybertanky-ya/hydrat/internal/config"
 )
 
 func TestRestoreAfterInterruptedArchiveSetsAsideOrphanSQLiteFiles(t *testing.T) {

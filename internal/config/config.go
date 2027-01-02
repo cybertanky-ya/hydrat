@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/exitplan"
-	"github.com/only-hydrat/hydrat/internal/failoverbudget"
-	"github.com/only-hydrat/hydrat/internal/probetimeout"
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/failoverbudget"
+	"github.com/cybertanky-ya/hydrat/internal/probetimeout"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 	"go.yaml.in/yaml/v3"
 )
 

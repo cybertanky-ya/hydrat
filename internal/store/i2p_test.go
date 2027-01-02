@@ -2,7 +2,7 @@ package store
 
 import (
 	"context"
-	"github.com/only-hydrat/hydrat/internal/secretbox"
+	"github.com/cybertanky-ya/hydrat/internal/secretbox"
 	"testing"
 )
 

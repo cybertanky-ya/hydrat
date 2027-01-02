@@ -59,7 +59,7 @@ def main(version):
     add(product, "MediaTemplate", EmbedCab="yes")
     add(product, "MajorUpgrade", DowngradeErrorMessage="A newer version of Hydrat is already installed.")
     add(product, "Property", Id="ARPNOMODIFY", Value="1")
-    add(product, "Property", Id="ARPCONTACT", Value="https://github.com/only-hydrat/hydrat")
+    add(product, "Property", Id="ARPCONTACT", Value="https://github.com/cybertanky-ya/hydrat")
     if Path("Hydrat/hydrat.ico").is_file():
         add(product, "Icon", Id="Hydrat.ico", SourceFile="Hydrat/hydrat.ico")
         add(product, "Property", Id="ARPPRODUCTICON", Value="Hydrat.ico")

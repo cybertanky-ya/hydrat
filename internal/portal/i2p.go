@@ -1,8 +1,8 @@
 package portal
 
 import (
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func i2pStatus(c store.ClientRecord, routes map[string]dataplane.ClientRoute) string {

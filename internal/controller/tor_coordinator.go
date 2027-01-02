@@ -8,7 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/only-hydrat/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
 )
 
 type TorProfileRemote interface {

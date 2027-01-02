@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/supervisor"
-	"github.com/only-hydrat/hydrat/internal/xrayflow"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/supervisor"
+	"github.com/cybertanky-ya/hydrat/internal/xrayflow"
 )
 
 type xraySupervisorGroup struct {

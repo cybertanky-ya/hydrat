@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/config"
-	"github.com/only-hydrat/hydrat/internal/controller"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/proberuntime"
-	"github.com/only-hydrat/hydrat/internal/retainedlog"
-	"github.com/only-hydrat/hydrat/internal/supervisor"
+	"github.com/cybertanky-ya/hydrat/internal/config"
+	"github.com/cybertanky-ya/hydrat/internal/controller"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/proberuntime"
+	"github.com/cybertanky-ya/hydrat/internal/retainedlog"
+	"github.com/cybertanky-ya/hydrat/internal/supervisor"
 )
 
 func TestOpenServiceLogAgentWritesGatewaySegmentWithPreparedOwnership(t *testing.T) {

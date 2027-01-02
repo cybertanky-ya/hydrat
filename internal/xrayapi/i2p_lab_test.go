@@ -3,9 +3,9 @@ package xrayapi
 import (
 	"context"
 	"encoding/json"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/i2p"
-	"github.com/only-hydrat/hydrat/internal/onion"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/i2p"
+	"github.com/cybertanky-ya/hydrat/internal/onion"
 	"net"
 	"net/http"
 	"os"

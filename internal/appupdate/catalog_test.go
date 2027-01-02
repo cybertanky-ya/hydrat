@@ -16,7 +16,7 @@ func (f transportFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 func TestUpdateChecksOnlyStableAppReleasesForThisPlatform(t *testing.T) {
 	asset := func(tag, name string) map[string]string {
 		return map[string]string{"name": name, "state": "uploaded",
-			"browser_download_url": "https://github.com/only-hydrat/hydrat/releases/download/" + tag + "/" + name}
+			"browser_download_url": "https://github.com/cybertanky-ya/hydrat/releases/download/" + tag + "/" + name}
 	}
 	releases := []map[string]any{
 		{"tag_name": "v99.0.0"},
@@ -32,7 +32,7 @@ func TestUpdateChecksOnlyStableAppReleasesForThisPlatform(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host != "api.github.com" || r.URL.Path != "/repos/only-hydrat/hydrat/releases" {
+		if r.URL.Host != "api.github.com" || r.URL.Path != "/repos/cybertanky-ya/hydrat/releases" {
 			t.Fatalf("unexpected catalog request: %s", r.URL)
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(body)))}, nil

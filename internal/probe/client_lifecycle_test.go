@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/health"
 )
 
 type closeTrackingTransport struct {

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/only-hydrat/hydrat/internal/health"
-	"github.com/only-hydrat/hydrat/internal/probexray"
-	"github.com/only-hydrat/hydrat/internal/xrayconfig"
+	"github.com/cybertanky-ya/hydrat/internal/health"
+	"github.com/cybertanky-ya/hydrat/internal/probexray"
+	"github.com/cybertanky-ya/hydrat/internal/xrayconfig"
 )
 
 type Input struct {

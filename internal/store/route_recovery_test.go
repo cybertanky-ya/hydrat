@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
 )
 
 func TestRouteRecoveryDebtFencesAppliedIdentityAndNewerResults(t *testing.T) {

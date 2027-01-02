@@ -3,7 +3,7 @@ package portal
 import (
 	"context"
 	"encoding/json"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 	"net/http"
 	"net/http/httptest"
 	"strings"

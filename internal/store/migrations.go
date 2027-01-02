@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/qoe"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/qoe"
 )
 
 func (store *Store) initialize(ctx context.Context) error {

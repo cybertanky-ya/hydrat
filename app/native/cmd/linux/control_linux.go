@@ -11,10 +11,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/only-hydrat/hydrat/app/native/xraycore"
-	"github.com/only-hydrat/hydrat/internal/appupdate"
-	"github.com/only-hydrat/hydrat/internal/device"
-	"github.com/only-hydrat/hydrat/internal/refresh"
+	"github.com/cybertanky-ya/hydrat/app/native/xraycore"
+	"github.com/cybertanky-ya/hydrat/internal/appupdate"
+	"github.com/cybertanky-ya/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/refresh"
 )
 
 const maxImportBytes = 4 << 20

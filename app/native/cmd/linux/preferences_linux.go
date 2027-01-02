@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/only-hydrat/hydrat/app/native/xraycore"
-	"github.com/only-hydrat/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/app/native/xraycore"
+	"github.com/cybertanky-ya/hydrat/internal/device"
 )
 
 type settings struct {

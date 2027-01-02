@@ -6,8 +6,8 @@
   <img src="../../assets/logo.png" alt="Hydrat" width="440" />
 </p>
 <p align="center">
-  <a href="https://github.com/only-hydrat/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/only-hydrat/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
-  <a href="https://github.com/only-hydrat/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/only-hydrat/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="网关版本" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cybertanky-ya/hydrat/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" /></a>
+  <a href="https://github.com/cybertanky-ya/hydrat/releases/latest"><img src="https://img.shields.io/github/v/release/cybertanky-ya/hydrat?filter=v%2A&amp;label=Gateway&amp;style=flat-square" alt="网关版本" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT 许可证" /></a>
 </p>
 
@@ -28,15 +28,15 @@ Hydrat 会检测 VLESS 订阅和 Tor 网桥，自动选择路由，并在连接�
 
 | 平台 | 下载 | 安装 |
 | --- | --- | --- |
-| Android 10+ · arm64 | [APK](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [说明](../../app/android/README.md) |
-| Windows 10/11 · x64 | [MSI](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [说明](../../app/native/cmd/windows/README.md) |
-| Debian 和 Ubuntu · amd64 | [DEB](https://github.com/only-hydrat/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [说明](../../app/linux/README.md) |
+| Android 10+ · arm64 | [APK](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.5/Hydrat-android-arm64-0.1.5.apk) | [说明](../../app/android/README.md) |
+| Windows 10/11 · x64 | [MSI](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.msi) · [ZIP](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/Hydrat-windows-x64-0.1.3.zip) | [说明](../../app/native/cmd/windows/README.md) |
+| Debian 和 Ubuntu · amd64 | [DEB](https://github.com/cybertanky-ya/hydrat/releases/download/app-v0.1.3/hydrat-app_0.1.3_amd64.deb) | [说明](../../app/linux/README.md) |
 
 在 Android 快捷设置或 Windows、Debian 系统托盘中即可切换 VPN。应用设置支持俄语、英语和简体中文。
 
 打开 **设置 → 更新**检查版本。有新版时，Hydrat 会提供适用于当前平台的下载链接。下载后请手动安装。
 
-[Android 0.1.5 和校验和](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/only-hydrat/hydrat/releases/tag/app-v0.1.3)
+[Android 0.1.5 和校验和](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.5) · [Windows / Linux 0.1.3](https://github.com/cybertanky-ya/hydrat/releases/tag/app-v0.1.3)
 
 ## 功能
 
@@ -55,7 +55,7 @@ Hydrat 会检测 VLESS 订阅和 Tor 网桥，自动选择路由，并在连接�
 ### 1. 下载项目
 
 ```sh
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 cp .env.example .env
 ```
@@ -79,7 +79,7 @@ PORTAL_PORT=8088
 docker compose up -d
 ```
 
-Compose 会下载 `ghcr.io/only-hydrat/hydrat:1.2.3`。如需其他版本，可在 `.env` 中设置 `HYDRAT_IMAGE`。
+Compose 会下载 `ghcr.io/cybertanky-ya/hydrat:1.2.3`。如需其他版本，可在 `.env` 中设置 `HYDRAT_IMAGE`。
 
 ### 4. 打开面板
 
@@ -126,7 +126,7 @@ docker compose -f docker-compose.yml -f docker-compose.i2p.yml up -d
 
 配置[宿主机更新服务](../../updates/README.md)后，可在「系统」页面安装新的 Hydrat 版本。镜像包含 Xray 和 Tor。
 
-手动更新时，请使用[目标版本](https://github.com/only-hydrat/hydrat/releases)中的 Compose 文件和脚本。对照配置变更，保留现有的 `.env`、覆盖文件和数据路径。将 `HYDRAT_IMAGE` 设为该版本。使用 I2P 时，也请设置对应的 `HYDRAT_I2P_IMAGE`。
+手动更新时，请使用[目标版本](https://github.com/cybertanky-ya/hydrat/releases)中的 Compose 文件和脚本。对照配置变更，保留现有的 `.env`、覆盖文件和数据路径。将 `HYDRAT_IMAGE` 设为该版本。使用 I2P 时，也请设置对应的 `HYDRAT_I2P_IMAGE`。
 
 ```sh
 docker compose pull
@@ -179,7 +179,7 @@ sudo tail -F "${DATA_DIR:-./data}/logs/gateway/gateway-current.log" \
 - [运维、API 与备份](operations.md)
 - [.onion 访问](onion.md) · [I2P 访问](i2p.md)
 - [安全与漏洞报告](SECURITY.md)
-- [版本发布与更新记录](https://github.com/only-hydrat/hydrat/releases)
+- [版本发布与更新记录](https://github.com/cybertanky-ya/hydrat/releases)
 
 ## 开发
 
@@ -196,7 +196,7 @@ go test ./...
 node --test internal/portal/web_app_test.mjs
 ```
 
-发现问题或有建议，请[提交 issue](https://github.com/only-hydrat/hydrat/issues)。提交 PR 前请阅读[贡献指南](CONTRIBUTING.md)和[行为准则](CODE_OF_CONDUCT.md)。
+发现问题或有建议，请[提交 issue](https://github.com/cybertanky-ya/hydrat/issues)。提交 PR 前请阅读[贡献指南](CONTRIBUTING.md)和[行为准则](CODE_OF_CONDUCT.md)。
 
 ## 许可证
 

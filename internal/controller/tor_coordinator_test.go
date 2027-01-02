@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
 )
 
 func TestTorCoordinatorPublishesAtomicNonBlockingSnapshotAfterMutation(t *testing.T) {

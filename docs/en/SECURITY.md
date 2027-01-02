@@ -23,7 +23,7 @@ Critical security fixes are released promptly on `main`.
 If you discover a security vulnerability in Hydrat:
 
 1. **Do not open a public issue** describing the vulnerability or exploit.
-2. Submit a report through [GitHub Security Advisory](https://github.com/only-hydrat/hydrat/security/advisories/new) or email the maintainer at only_hydrat@proton.me.
+2. Submit a report through [GitHub Security Advisory](https://github.com/cybertanky-ya/hydrat/security/advisories/new).
 3. Include:
    - A description of the issue and its potential impact.
    - Reproduction steps or a proof of concept.

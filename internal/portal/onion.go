@@ -3,8 +3,8 @@ package portal
 import (
 	"context"
 	"encoding/json"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func (s *Server) appliedClientRoutes(ctx context.Context) map[string]dataplane.ClientRoute {

@@ -3,7 +3,7 @@ package onion
 import (
 	"bufio"
 	"context"
-	"github.com/only-hydrat/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
 	"net"
 	"net/netip"
 	"os"

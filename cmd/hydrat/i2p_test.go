@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/only-hydrat/hydrat/internal/config"
+	"github.com/cybertanky-ya/hydrat/internal/config"
 	"testing"
 )
 

@@ -16,7 +16,7 @@ import (
 
 	"github.com/lxn/walk"
 	ui "github.com/lxn/walk/declarative"
-	"github.com/only-hydrat/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/device"
 	"golang.org/x/sys/windows"
 )
 

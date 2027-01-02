@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // ExitAdminView is the enriched admin representation of one host-managed

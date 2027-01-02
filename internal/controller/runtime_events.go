@@ -6,8 +6,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 func shareReserveRetry(reason PlacementReason, err error) bool {

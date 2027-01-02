@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/device"
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/device"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 func TestImportReturnsSafeLineIssues(t *testing.T) {

@@ -1,7 +1,7 @@
 package portal
 
 import (
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 	"testing"
 )
 

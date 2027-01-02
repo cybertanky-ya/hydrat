@@ -3,8 +3,8 @@ package onion
 import (
 	"context"
 	"errors"
-	"github.com/only-hydrat/hydrat/internal/dataplane"
-	"github.com/only-hydrat/hydrat/internal/torpool"
+	"github.com/cybertanky-ya/hydrat/internal/dataplane"
+	"github.com/cybertanky-ya/hydrat/internal/torpool"
 	"net/netip"
 	"os"
 	"path/filepath"

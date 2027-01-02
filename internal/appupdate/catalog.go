@@ -19,8 +19,8 @@ const (
 	Windows = "windows-amd64"
 	Linux   = "linux-amd64"
 
-	releaseCatalog = "https://api.github.com/repos/only-hydrat/hydrat/releases"
-	downloadBase   = "https://github.com/only-hydrat/hydrat/releases/download/"
+	releaseCatalog = "https://api.github.com/repos/cybertanky-ya/hydrat/releases"
+	downloadBase   = "https://github.com/cybertanky-ya/hydrat/releases/download/"
 	perPage        = 100
 	maxPages       = 5
 	maxPageBytes   = 8 << 20

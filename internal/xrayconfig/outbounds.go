@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/only-hydrat/hydrat/internal/exitplan"
+	"github.com/cybertanky-ya/hydrat/internal/exitplan"
 )
 
 func VLESSOutbound(link, tag string) (map[string]any, error) {

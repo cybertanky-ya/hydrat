@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/only-hydrat/hydrat/internal/sources"
+	"github.com/cybertanky-ya/hydrat/internal/sources"
 )
 
 var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/only-hydrat/hydrat/internal/store"
+	"github.com/cybertanky-ya/hydrat/internal/store"
 )
 
 // fakeExitProvider records the calls the exits API makes and replays canned

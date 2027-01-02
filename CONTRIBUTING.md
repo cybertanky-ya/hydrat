@@ -22,7 +22,7 @@
 ### 1. Подготовка окружения
 Клонируйте репозиторий и загрузите зависимости:
 ```bash
-git clone https://github.com/only-hydrat/hydrat.git
+git clone https://github.com/cybertanky-ya/hydrat.git
 cd hydrat
 go mod download
 ```
