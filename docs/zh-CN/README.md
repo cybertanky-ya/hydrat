@@ -2,6 +2,9 @@
   <a href="../../README.md">Русский</a> · <a href="../en/README.md">English</a> · <strong>简体中文</strong>
 </p>
 
+> **⚠️ 这是 [Hydrat](https://github.com/only-hydrat/hydrat) 的 forks，添加了主机接口出口支持。**  
+> 原始项目：[github.com/only-hydrat/hydrat](https://github.com/only-hydrat/hydrat)
+
 <p align="center">
   <img src="../../assets/logo.png" alt="Hydrat" width="440" />
 </p>
@@ -11,9 +14,10 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT 许可证" /></a>
 </p>
 
-# Hydrat
+# Hydrat（fork，支持主机接口出口）
 
-Hydrat 会检测 VLESS 订阅和 Tor 网桥，自动选择路由，并在连接故障时切换到备用路由。
+Hydrat 会检测 VLESS 订阅和 Tor 网桥，自动选择路由，并在连接故障时切换到备用路由。  
+此 fork 添加了对主机接口出口（WireGuard/AmneziaWG/TUN）的支持。
 
 - **[Hydrat App](#应用)** 在 Android、Windows 或 Linux 设备上直接运行 VPN。
 - **[Hydrat 网关](#快速开始)** 部署在自己的 Linux 服务器上。手机、电脑和路由器可通过标准 WireGuard 客户端连接。

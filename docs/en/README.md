@@ -2,6 +2,9 @@
   <a href="../../README.md">Русский</a> · <strong>English</strong> · <a href="../zh-CN/README.md">简体中文</a>
 </p>
 
+> **⚠️ This is a fork of [Hydrat](https://github.com/only-hydrat/hydrat)** with added host interface exits support.  
+> Original project: [github.com/only-hydrat/hydrat](https://github.com/only-hydrat/hydrat)
+
 <p align="center">
   <img src="../../assets/logo.png" alt="Hydrat" width="440" />
 </p>
@@ -11,9 +14,10 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT license" /></a>
 </p>
 
-# Hydrat
+# Hydrat (fork with host interface exits)
 
-Hydrat checks VLESS subscriptions and Tor bridges, chooses a route, and switches to a backup when it fails.
+Hydrat checks VLESS subscriptions and Tor bridges, chooses a route, and switches to a backup when it fails.  
+This fork adds support for host interface exits (WireGuard/AmneziaWG/TUN).
 
 - **[Hydrat App](#apps)** runs a VPN directly on your Android, Windows, or Linux device.
 - **[Hydrat gateway](#quick-start)** runs on your Linux server. Phones, computers, and routers connect through a standard WireGuard client.

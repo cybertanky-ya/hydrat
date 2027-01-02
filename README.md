@@ -2,6 +2,9 @@
   <strong>Русский</strong> · <a href="docs/en/README.md">English</a> · <a href="docs/zh-CN/README.md">简体中文</a>
 </p>
 
+> **⚠️ Это форк проекта [Hydrat](https://github.com/only-hydrat/hydrat)** с добавленными выходами через интерфейсы хоста.  
+> Оригинальный проект: [github.com/only-hydrat/hydrat](https://github.com/only-hydrat/hydrat)
+
 <p align="center">
   <img src="assets/logo.png" alt="Hydrat" width="440" />
 </p>
@@ -11,9 +14,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="Лицензия MIT" /></a>
 </p>
 
-# Hydrat
+# Hydrat (fork with host interface exits)
 
-Hydrat проверяет VLESS-подписки и Tor-мосты, выбирает маршрут и переключается на резерв при сбое.
+Hydrat проверяет VLESS-подписки и Tor-мосты, выбирает маршрут и переключается на резерв при сбое.  
+Этот форк добавляет поддержку выходов через интерфейсы хоста (WireGuard/AmneziaWG/TUN).
 
 - **[Hydrat App](#приложения)** запускает VPN прямо на устройстве. Подходит для Android, Windows и Linux.
 - **[Шлюз Hydrat](#быстрый-запуск)** работает на вашем Linux-сервере. Телефоны, компьютеры и роутеры подключаются к нему обычным клиентом WireGuard.
