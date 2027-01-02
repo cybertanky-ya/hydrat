@@ -83,7 +83,7 @@ If you change the external UDP port, set it in both `WIREGUARD_PORT` and `WIREGU
 docker compose up -d
 ```
 
-Compose downloads `ghcr.io/cybertanky-ya/hydrat:1.2.3`. To choose another version, set `HYDRAT_IMAGE` in `.env`.
+Compose downloads `ghcr.io/cybertanky-ya/hydrat:1.3.1`. To choose another version, set `HYDRAT_IMAGE` in `.env`.
 
 ### 4. Open the panel
 

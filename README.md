@@ -84,7 +84,7 @@ PORTAL_PORT=8088
 docker compose up -d
 ```
 
-Compose загрузит `ghcr.io/cybertanky-ya/hydrat:1.2.3`. Другую версию можно выбрать через `HYDRAT_IMAGE` в `.env`.
+Compose загрузит `ghcr.io/cybertanky-ya/hydrat:1.3.1`. Другую версию можно выбрать через `HYDRAT_IMAGE` в `.env`.
 
 ### 4. Откройте панель
 

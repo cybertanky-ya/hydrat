@@ -83,7 +83,7 @@ PORTAL_PORT=8088
 docker compose up -d
 ```
 
-Compose 会下载 `ghcr.io/cybertanky-ya/hydrat:1.2.3`。如需其他版本，可在 `.env` 中设置 `HYDRAT_IMAGE`。
+Compose 会下载 `ghcr.io/cybertanky-ya/hydrat:1.3.1`。如需其他版本，可在 `.env` 中设置 `HYDRAT_IMAGE`。
 
 ### 4. 打开面板
 
